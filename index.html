@@ -616,7 +616,7 @@ $('#notif').onclick=async()=>{try{const p=await Notification.requestPermission()
 
 /* ---------- carte ---------- */
 let MAP,LAYER,MAPFIT,MAPTOK=0,DSTOK=0,MKS=new Map();
-function loadLeaflet(){return window.L?Promise.resolve():new Promise((ok,ko)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';s.onload=ok;s.onerror=()=>ko(new Error('carte indisponible'));document.head.appendChild(s)})}
+let LLP=null;function loadLeaflet(){return window.L?Promise.resolve():LLP||(LLP=new Promise((ok,ko)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';s.onload=ok;s.onerror=()=>{LLP=null;ko(new Error('carte indisponible'))};document.head.appendChild(s)}))}
 const dark=()=>matchMedia('(prefers-color-scheme: dark)').matches;
 const mobile=()=>innerWidth<=820;
 /* arc doux entre deux points */
@@ -633,7 +633,7 @@ function mapTop(){const to=mapTo(),o=to?S.d:S.o;const sel=S.day==='we'?'all':(!o
   $('#mdays').onclick=e=>{const c=e.target.closest('[data-md]');if(c)go({day:c.dataset.md})};
   $('#mtod').onclick=()=>{const k=['all','am','pm','eve'];go({t:k[(k.indexOf(S.t)+1)%4]})};
   requestAnimationFrame(()=>{const c=$('#mdays .chip.on');if(c&&!mapTop.done){c.scrollIntoView({block:'nearest',inline:'center'});mapTop.done=1}})}
-async function drawMap(){console.log('[MAX+] drawMap');const tok=++MAPTOK;if(S.o)MAPTO=false;else if(S.d)MAPTO=true;const to=mapTo(),o=to?S.d:S.o,F=to?'destination':'origine',X=to?'origine':'destination',date=isDate(S.day)?S.day:(o?null:TODAY);const mp=$('#mpanel');
+async function drawMap(){const tok=++MAPTOK;if(S.o)MAPTO=false;else if(S.d)MAPTO=true;const to=mapTo(),o=to?S.d:S.o,F=to?'destination':'origine',X=to?'origine':'destination',date=isDate(S.day)?S.day:(o?null:TODAY);const mp=$('#mpanel');
   mapTop();mp.innerHTML=`<div class="mph"><div class="grab"></div><div class="mpt"><span class="skt"></span></div></div><div class="mpl">${'<div class="sk"></div>'.repeat(4)}</div>`;
   try{await loadLeaflet();await coords();if(!RAW.length)await loadStations()}catch(e){mp.innerHTML=fail(e);return}
   if(!MAP){MAP=L.map('map',{zoomControl:false,zoomAnimation:true,zoomSnap:.25,attributionControl:false,worldCopyJump:false});L.control.zoom({position:'bottomright'}).addTo(MAP);
