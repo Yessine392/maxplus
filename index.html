@@ -428,8 +428,8 @@ function dark(){const t=document.documentElement.dataset.theme;return t?t==='dar
 async function carte(){
   const note=$('#m-note');note.textContent='Chargement de la carte…';
   try{await loadLeaflet();await coords()}catch(e){note.textContent='La carte ne peut pas se charger : '+e.message;return}
-  if(!MAP){MAP=L.map('map',{zoomControl:true}).setView([46.6,2.4],6);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap',maxZoom:12,className:dark()?'tiles-dark':''}).addTo(MAP);LAYER=L.layerGroup().addTo(MAP)}
-  setTimeout(()=>MAP.invalidateSize(),50);
+  if(!MAP){MAP=L.map('map',{zoomControl:true,zoomAnimation:false}).setView([46.6,2.4],6);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap',maxZoom:12,className:dark()?'tiles-dark':''}).addTo(MAP);LAYER=L.layerGroup().addTo(MAP)}
+  
   const ov=$('#m-o').value.trim(),o=ov?station('m-o'):null;if(ov&&!o)return;const date=$('#m-d').value;
   let rows;try{rows=await exp({where:o?`origine=${sq(o)}`:undefined,refine:[OUI,'date:'+date],select:'origine,destination,heure_depart,heure_arrivee,train_no,date,od_happy_card'})}catch(e){note.textContent='Données indisponibles : '+e.message;return}
   rows=rows.filter(notPast);LAYER.clearLayers();
@@ -443,7 +443,7 @@ async function carte(){
     const ts=l.sort((a,b)=>mn(a.heure_depart)-mn(b.heure_depart)).slice(0,8).map(r=>`${esc(r.heure_depart)} → ${esc(r.heure_arrivee)}${o?'':' · '+esc(pretty(r.destination))}`).join('<br>');
     m.bindPopup(`<b>${esc(pretty(s))}</b><br>${l.length} train${l.length>1?'s':''} à 0 €<br><small>${ts}${l.length>8?'<br>…':''}</small>${o?`<br><button class="btn sm" data-go="trajet" data-a="${esc(o)}" data-b="${esc(s)}" style="margin-top:6px">Calendrier</button>`:`<br><button class="btn sm" data-from="${esc(s)}" style="margin-top:6px">Voir ses destinations</button>`}`);
   }
-  MAP.invalidateSize();if(pts.length>1)MAP.fitBounds(pts,{padding:[30,30],maxZoom:8});
+  const fit=()=>{MAP.invalidateSize(false);if(pts.length>1)MAP.fitBounds(L.latLngBounds(pts),{padding:[30,30],maxZoom:8,animate:false})};fit();setTimeout(fit,250);
   note.textContent=`${rows.length.toLocaleString('fr-FR')} trains à 0 € le ${fmtD(date,{weekday:'long',day:'numeric',month:'long'})}${o?' depuis '+pretty(o):''} · ${shown} gares sur la carte${g.size>shown?' ('+(g.size-shown)+' sans coordonnées)':''}.`;
 }
 document.addEventListener('click',e=>{const f=e.target.closest('[data-from]');if(f){$('#m-o').value=pretty(f.dataset.from);carte()}});
