@@ -443,7 +443,7 @@ async function carte(){
     const ts=l.sort((a,b)=>mn(a.heure_depart)-mn(b.heure_depart)).slice(0,8).map(r=>`${esc(r.heure_depart)} → ${esc(r.heure_arrivee)}${o?'':' · '+esc(pretty(r.destination))}`).join('<br>');
     m.bindPopup(`<b>${esc(pretty(s))}</b><br>${l.length} train${l.length>1?'s':''} à 0 €<br><small>${ts}${l.length>8?'<br>…':''}</small>${o?`<br><button class="btn sm" data-go="trajet" data-a="${esc(o)}" data-b="${esc(s)}" style="margin-top:6px">Calendrier</button>`:`<br><button class="btn sm" data-from="${esc(s)}" style="margin-top:6px">Voir ses destinations</button>`}`);
   }
-  const fit=()=>{MAP.invalidateSize(false);const B=o&&pts.length>1?L.latLngBounds(pts):L.latLngBounds([[42.3,-4.8],[51.1,8.3]]);MAP.fitBounds(B,{padding:[30,30],maxZoom:8,animate:false})};MAPFIT=fit;fit();setTimeout(fit,250);
+  const fit=()=>{MAP.invalidateSize(false);const B=o&&pts.length>1?L.latLngBounds(pts):L.latLngBounds([[42.3,-4.8],[51.1,8.3]]);MAP.fitBounds(B,{padding:[30,30],maxZoom:8,animate:false})};MAPFIT=fit;window.__maxplus={map:MAP,fit};fit();setTimeout(fit,250);setTimeout(fit,1500);
   note.textContent=`${rows.length.toLocaleString('fr-FR')} trains à 0 € le ${fmtD(date,{weekday:'long',day:'numeric',month:'long'})}${o?' depuis '+pretty(o):''} · ${shown} gares sur la carte${g.size>shown?' ('+(g.size-shown)+' sans coordonnées)':''}.`;
 }
 document.addEventListener('click',e=>{const f=e.target.closest('[data-from]');if(f){$('#m-o').value=pretty(f.dataset.from);carte()}});
