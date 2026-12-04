@@ -198,7 +198,7 @@ svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-widt
 #toast.on{opacity:1;transform:translate(-50%,0)}
 @media(min-width:821px){#toast{bottom:28px}}
 .foot{font-size:12px;color:var(--mut);margin:26px 4px 0;line-height:1.5}
-.foot a{color:inherit}
+.foot a{color:inherit}.foot.mob{display:none}@media(max-width:979px){aside .foot{display:none}.foot.mob{display:block}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -229,7 +229,7 @@ svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-widt
     <p class="foot">Données SNCF Voyageurs (jeu « tgvmax », licence ODbL), mises à jour chaque matin. MAX+ est indépendant de SNCF : vérifie et réserve sur <a href="https://www.sncf-connect.com/" target="_blank" rel="noopener">SNCF Connect</a>.</p>
   </aside>
   <div id="res" aria-live="polite"></div>
-</div></div></section>
+</div><p class="foot mob">Données SNCF Voyageurs (jeu « tgvmax », licence ODbL), mises à jour chaque matin. MAX+ est indépendant de SNCF : vérifie et réserve sur <a href="https://www.sncf-connect.com/" target="_blank" rel="noopener">SNCF Connect</a>.</p></div></section>
 
 <section class="view" id="v-map"><div class="wrap"><div class="mapbox"><div id="map"></div><div class="mapov" id="mapov"></div></div></div></section>
 
