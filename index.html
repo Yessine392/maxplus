@@ -258,9 +258,11 @@ body.onmap{overflow:hidden;padding-bottom:0}body.onmap .top{border-color:var(--l
 .bar{position:relative;display:block;width:100%;max-width:46px;background:var(--co);border-radius:4px 4px 0 0;min-height:2px;cursor:default;outline-offset:2px}
 .bar.best{background:var(--hot)}
 .bar:hover,.bar:focus{filter:brightness(1.15)}
-.bar[data-tip]:hover::after,.bar[data-tip]:focus::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);background:var(--ink);color:var(--card);font:500 12px/1.35 Inter;padding:7px 10px;border-radius:9px;white-space:nowrap;z-index:5;pointer-events:none;box-shadow:var(--sh)}
-.bchart .bcol:first-child .bar[data-tip]:hover::after,.bchart .bcol:first-child .bar[data-tip]:focus::after{left:0;transform:none}
-.bchart .bcol:last-child .bar[data-tip]:hover::after,.bchart .bcol:last-child .bar[data-tip]:focus::after{left:auto;right:0;transform:none}
+.bar[data-tip]:hover::after,.bar[data-tip]:focus::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);background:var(--ink);color:var(--card);font:500 12px/1.35 Inter;padding:7px 10px;border-radius:9px;z-index:5;pointer-events:none;box-shadow:var(--sh)}
+.bcol:hover,.bcol:focus-within{position:relative;z-index:4}
+.bar[data-tip]::after{white-space:normal;width:max-content;max-width:220px}
+.bcol.al .bar[data-tip]:hover::after,.bcol.al .bar[data-tip]:focus::after{left:0;transform:none}
+.bcol.ar .bar[data-tip]:hover::after,.bcol.ar .bar[data-tip]:focus::after{left:auto;right:0;transform:none}
 .days .bcol{cursor:pointer}.days .bar{cursor:pointer}
 .baxis{display:flex;gap:6px;margin-top:6px}.thin+.baxis{gap:3px}.days+.baxis{gap:2px}
 .baxis span{flex:1;text-align:center;font-size:11.5px;color:var(--mut);white-space:nowrap;overflow:visible;min-width:0}
@@ -652,7 +654,7 @@ let BALL=false,BTOK=0;
 const pct=(y,n)=>n?Math.round(100*y/n):0;
 const WD=['lundi','mardi','mercredi','jeudi','vendredi','samedi','dimanche'];
 const SLOTS=[[5,9,'5h – 9h'],[9,12,'9h – 12h'],[12,16,'12h – 16h'],[16,20,'16h – 20h'],[20,24,'20h – minuit']];
-function rateRow(k,y,n,href,sub){return `<button type="button" class="row br" ${href}><span class="rc"><div class="rt">${k}</div><div class="rs">${sub||`${y.toLocaleString('fr-FR')} trains à 0 € sur ${n.toLocaleString('fr-FR')}`}</div></span><span class="rbar" aria-hidden="true"><i style="width:${Math.max(2,pct(y,n))}%"></i></span><span class="rp">${pct(y,n)} %</span></button>`}
+function rateRow(k,y,n,href,sub){return `<button type="button" class="row br" ${href}><span class="rc"><div class="rt">${k}</div><div class="rs">${sub||`${y.toLocaleString('fr-FR')} train${y>1?'s':''} à 0 € sur ${n.toLocaleString('fr-FR')}`}</div></span><span class="rbar" aria-hidden="true"><i style="width:${Math.max(2,pct(y,n))}%"></i></span><span class="rp">${pct(y,n)} %</span></button>`}
 async function drawBaro(){const tok=++BTOK;const el=$('#bar');const st=BALL?null:S.o;
   const scope=`<div class="bsc" role="group" aria-label="Périmètre"><button type="button" class="chip${st?'':' on'}" id="bsall">Toute la France</button>${S.o?`<button type="button" class="chip${st?' on':''}" id="bsme">Depuis ${esc(city(S.o))}</button>`:''}<button type="button" class="chip" id="bspick">${I('search')}${S.o?'Autre gare':'Choisir ma gare'}</button></div>`;
   el.innerHTML=`<div class="rh"><div><h1>Baromètre</h1><p>Où et quand trouver des places MAX à 0 €${st?' depuis '+esc(city(st)):''}.</p></div></div>${scope}<div class="bgrid">${'<div class="sk" style="height:120px"></div>'.repeat(4)}</div>`;
@@ -682,8 +684,8 @@ async function drawBaro(){const tok=++BTOK;const el=$('#bar');const st=BALL?null
   const bs=sl.reduce((b,o,i)=>pct(o.y,o.n)>pct(sl[b].y,sl[b].n)?i:b,0);
   const bd=days.reduce((b,x)=>!b||x[1].y>b[1].y?x:b,null);
   const mxW=Math.max(1,...wd.map(o=>pct(o.y,o.n))),mxH=Math.max(1,...hr.map(o=>pct(o.y,o.n))),mxD=Math.max(1,...days.map(([,o])=>o.y));
-  const vbar=(v,max,lab,tip,best,attr='')=>`<div class="bcol"${attr}><span class="bv">${lab}</span><span class="bar${best?' best':''}" style="height:${Math.max(2,Math.round(v/max*100))}%" tabindex="0" data-tip="${esc(tip)}" aria-label="${esc(tip)}"></span></div>`;
-  const route=x=>`data-ro="${esc(x.a)}" data-rd="${esc(x.b)}"`;
+  const vbar=(v,max,lab,tip,best,attr='',al='')=>`<div class="bcol${al?' '+al:''}"${attr}><span class="bv">${lab}</span><span class="bar${best?' best':''}" style="height:${Math.max(2,Math.round(v/max*100))}%" tabindex="0" data-tip="${esc(tip)}" aria-label="${esc(tip)}"></span></div>`;
+  const AL=(i,n)=>i<n/3?'al':i>=n*2/3?'ar':'';const route=x=>`data-ro="${esc(x.a)}" data-rd="${esc(x.b)}"`;
   el.innerHTML=`<div class="rh"><div><h1>Baromètre</h1><p>${tot.n.toLocaleString('fr-FR')} trains des 30 prochains jours${st?' au départ de '+esc(city(st)):''} · données SNCF du jour</p></div><div class="acts"><button class="pill" type="button" data-share>${I('share')}Partager</button></div></div>${scope}
    <div class="kpis">
     <div class="kpi"><b>${pct(tot.y,tot.n)} %</b><span>des trains ont des places MAX</span></div>
@@ -692,10 +694,10 @@ async function drawBaro(){const tok=++BTOK;const el=$('#bar');const st=BALL?null
     <div class="kpi"><b>${esc(sl[bs].l)}</b><span>meilleur moment (${pct(sl[bs].y,sl[bs].n)} %)</span></div>
    </div>
    <div class="bgrid">
-    <section class="card"><h2>Par jour de la semaine</h2><p class="cs">Part des trains avec des places MAX</p><div class="bchart">${wd.map((o,i)=>vbar(pct(o.y,o.n),mxW,pct(o.y,o.n)+' %',`${WD[i]} : ${pct(o.y,o.n)} % (${o.y} trains à 0 € sur ${o.n})`,i===bw)).join('')}</div><div class="baxis">${WD.map(d=>`<span>${d.slice(0,3)}.</span>`).join('')}</div></section>
-    <section class="card"><h2>Par heure de départ</h2><p class="cs">Part des trains avec des places MAX, de 5h à minuit</p><div class="bchart thin">${hr.slice(5).map((o,i)=>vbar(pct(o.y,o.n),mxH,'',`${i+5}h : ${pct(o.y,o.n)} % (${o.y} trains à 0 € sur ${o.n})`,pct(o.y,o.n)===mxH&&o.n>0)).join('')}</div><div class="baxis">${hr.slice(5).map((_,i)=>`<span>${(i+5)%3===0?(i+5)+'h':''}</span>`).join('')}</div>
+    <section class="card"><h2>Par jour de la semaine</h2><p class="cs">Part des trains avec des places MAX</p><div class="bchart">${wd.map((o,i)=>vbar(pct(o.y,o.n),mxW,pct(o.y,o.n)+' %',`${WD[i]} : ${pct(o.y,o.n)} % (${o.y} trains à 0 € sur ${o.n})`,i===bw,'',AL(i,7))).join('')}</div><div class="baxis">${WD.map(d=>`<span>${d.slice(0,3)}.</span>`).join('')}</div></section>
+    <section class="card"><h2>Par heure de départ</h2><p class="cs">Part des trains avec des places MAX, de 5h à minuit</p><div class="bchart thin">${hr.slice(5).map((o,i)=>vbar(pct(o.y,o.n),mxH,'',`${i+5}h : ${pct(o.y,o.n)} % (${o.y} trains à 0 € sur ${o.n})`,pct(o.y,o.n)===mxH&&o.n>0,'',AL(i,19))).join('')}</div><div class="baxis">${hr.slice(5).map((_,i)=>`<span>${(i+5)%3===0?(i+5)+'h':''}</span>`).join('')}</div>
      <div class="slots">${sl.map((o,i)=>`<span class="${i===bs?'on':''}">${esc(o.l)} <b>${pct(o.y,o.n)} %</b></span>`).join('')}</div></section>
-    <section class="card wide"><h2>Les 30 prochains jours</h2><p class="cs">Nombre de trains à 0 € par jour${bd?` · record : ${esc(fD(bd[0],{weekday:'long',day:'numeric',month:'long'}))} (${bd[1].y.toLocaleString('fr-FR')})`:''}. Touche un jour pour l'ouvrir sur la carte.</p><div class="bchart days">${days.map(([d,o])=>vbar(o.y,mxD,'',`${fD(d,{weekday:'long',day:'numeric',month:'long'})} : ${o.y} trains à 0 € (${pct(o.y,o.n)} %)`,bd&&d===bd[0],` data-bday="${d}"`)).join('')}</div><div class="baxis">${days.map(([d],i)=>`<span>${i%5===0?esc(fD(d,{day:'numeric',month:'short'})):''}</span>`).join('')}</div></section>
+    <section class="card wide"><h2>Les 30 prochains jours</h2><p class="cs">Nombre de trains à 0 € par jour${bd?` · record : ${esc(fD(bd[0],{weekday:'long',day:'numeric',month:'long'}))} (${bd[1].y.toLocaleString('fr-FR')})`:''}. Touche un jour pour l'ouvrir sur la carte.</p><div class="bchart days">${days.map(([d,o])=>vbar(o.y,mxD,'',`${fD(d,{weekday:'long',day:'numeric',month:'long'})} : ${o.y} trains à 0 € (${pct(o.y,o.n)} %)`,bd&&d===bd[0],` data-bday="${d}"`,AL(days.findIndex(x=>x[0]===d),days.length))).join('')}</div><div class="baxis">${days.map(([d],i)=>`<span>${i%5===0?esc(fD(d,{day:'numeric',month:'short'})):''}</span>`).join('')}</div></section>
     <section class="card"><h2>${st?'Destinations':'Trajets'} les plus faciles</h2><p class="cs">Au moins ${minN} trains sur la période</p><div class="list flat">${easy.map(x=>rateRow(esc(st?city(x.b):city(x.a)+' → '+city(x.b)),x.y,x.n,route(x))).join('')||'<div class="empty">Pas assez de données.</div>'}</div></section>
     <section class="card"><h2>${st?'Destinations':'Trajets'} les plus durs</h2><p class="cs">Au moins ${minN} trains, presque jamais à 0 €</p><div class="list flat">${hard.map(x=>rateRow(esc(st?city(x.b):city(x.a)+' → '+city(x.b)),x.y,x.n,route(x))).join('')||'<div class="empty">Pas assez de données.</div>'}</div></section>
     <section class="card"><h2>${st?'Destinations les plus desservies':'Grands axes'}</h2><p class="cs">Les ${st?'destinations':'trajets'} avec le plus de trains</p><div class="list flat">${axes.map(x=>rateRow(esc(st?city(x.b):city(x.a)+' → '+city(x.b)),x.y,x.n,route(x))).join('')}</div></section>
