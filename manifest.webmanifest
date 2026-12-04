@@ -1,0 +1,21 @@
+{
+  "name": "MAX+ · trains TGV MAX à 0 €",
+  "short_name": "MAX+",
+  "description": "Toutes les places MAX JEUNE et MAX SENIOR à 0 € des 30 prochains jours.",
+  "lang": "fr",
+  "start_url": "/#maintenant",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#2433ff",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Depuis une gare", "url": "/#depuis" },
+    { "name": "Week-end", "url": "/#weekend" },
+    { "name": "Mes alertes", "url": "/#alertes" }
+  ]
+}
