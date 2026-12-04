@@ -1,5 +1,5 @@
 // MAX+ service worker : appli installable, rapide et utilisable hors ligne avec les dernières données vues.
-const V='maxplus-v7',API='maxplus-api',TILES='maxplus-tiles';
+const V='maxplus-v8',API='maxplus-api',TILES='maxplus-tiles';
 const SHELL=['/','/manifest.webmanifest','/icon-192.png','/icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL)));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>![V,API,TILES].includes(k)).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
