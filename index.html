@@ -273,6 +273,9 @@ body.onmap{overflow:hidden;padding-bottom:0}body.onmap .top{border-color:var(--l
 .rbar{flex:none;width:70px;height:6px;border-radius:3px;background:var(--card2);overflow:hidden}.rbar i{display:block;height:100%;background:var(--co);border-radius:3px}
 .rp{flex:none;width:44px;text-align:right;font:700 14px "Space Grotesk"}
 @media(max-width:820px){.rbar{width:44px}}
+.blink{display:flex;align-items:center;gap:12px;margin:14px 16px 0;padding:12px 14px;border-radius:16px;background:var(--card2);border:1px solid var(--line);text-decoration:none;color:var(--ink)}
+.blink:hover{background:var(--coS)}.blink>.i:first-child{color:var(--coT);flex:none}.blink span{flex:1}.blink b{display:block;font-size:14px}.blink small{display:block;font-size:12px;color:var(--mut)}.blink>.i:last-child{color:var(--mut)}
+.hello .blink{margin:18px 0 0}
 .dsa{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 4px}
 .leaflet-container{font:inherit}.leaflet-popup-content{margin:12px 14px;font-size:14px}.leaflet-popup-content b{font-size:15px}
 .tiles-dark{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9)}
@@ -295,7 +298,7 @@ body.onmap{overflow:hidden;padding-bottom:0}body.onmap .top{border-color:var(--l
   <a class="logo" href="#map"><b>MAX+</b></a>
   <span class="fresh" id="fresh"><i></i><span>Connexion…</span></span>
   <nav class="dnav" aria-label="Sections">
-    <a href="#map" data-tab="map">Carte</a><a href="#explore" data-tab="explore">Explorer</a><a href="#baro" data-tab="baro">Baromètre</a><a href="#suivis" data-tab="suivis">Suivis <span class="bd" hidden></span></a>
+    <a href="#map" data-tab="map">Carte</a><a href="#explore" data-tab="explore">Explorer</a><a href="#suivis" data-tab="suivis">Suivis <span class="bd" hidden></span></a>
   </nav>
   <button id="inst" type="button" hidden>Installer</button>
 </div></header>
@@ -330,7 +333,7 @@ body.onmap{overflow:hidden;padding-bottom:0}body.onmap .top{border-color:var(--l
 </main>
 
 <nav class="bnav" aria-label="Sections">
-  <a href="#map" data-tab="map"></a><a href="#explore" data-tab="explore"></a><a href="#baro" data-tab="baro"></a><a href="#suivis" data-tab="suivis"></a>
+  <a href="#map" data-tab="map"></a><a href="#explore" data-tab="explore"></a><a href="#suivis" data-tab="suivis"></a>
 </nav>
 <div class="scrim" id="scrim" hidden></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" hidden></div>
@@ -492,7 +495,7 @@ function render(){drawSearch();if(S.tab==='map')return drawMap();if(S.tab==='sui
 function drawHello(el){const tot=DATES[0]?.oui,tm=DATES[1]?.oui;
   el.innerHTML=`<div class="hello"><h1>D'où pars-tu ?</h1><p>Choisis ta gare : on te montre tout de suite où aller à 0 € avec MAX JEUNE ou MAX SENIOR.</p>
    <div class="pop"><button class="pill p" type="button" data-near="1">${I('pin')}Autour de moi</button>${POP.filter(r=>RAW.includes(r)).slice(0,8).map(r=>`<button class="pill" type="button" data-o="${esc(r)}">${esc(city(r))}</button>`).join('')}</div>
-   ${tot!=null?`<div class="stat"><div><b>${tot.toLocaleString('fr-FR')}</b>trajets à 0 € aujourd'hui</div>${tm!=null?`<div><b>${tm.toLocaleString('fr-FR')}</b>demain</div>`:''}<div><b>${RAW.length}</b>gares desservies</div></div>`:''}</div>`}
+   ${tot!=null?`<div class="stat"><div><b>${tot.toLocaleString('fr-FR')}</b>trajets à 0 € aujourd'hui</div>${tm!=null?`<div><b>${tm.toLocaleString('fr-FR')}</b>demain</div>`:''}<div><b>${RAW.length}</b>gares desservies</div></div>`:''}<a class="blink" href="#baro" data-tab="baro">${I('chart')}<span><b>Baromètre</b><small>Quand et où trouver le plus de places à 0 €</small></span>${I('chev')}</a></div>`}
 document.addEventListener('click',async e=>{const o=e.target.closest('[data-o]');if(o){pushRecent(o.dataset.o);go({o:o.dataset.o,tab:'explore'},true)}
   if(e.target.closest('[data-near]')){const g=await nearest();if(g){pushRecent(g);go({o:g},true)}}
   const st=e.target.closest('[data-set]');if(st){const k=st.dataset.set;go({[k]:st.dataset.v,...(st.dataset.day?{day:st.dataset.day}:{}),tab:'explore'},true);scrollTo({top:0,behavior:'smooth'})}});
@@ -686,7 +689,7 @@ async function drawBaro(){const tok=++BTOK;const el=$('#bar');const st=BALL?null
   const mxW=Math.max(1,...wd.map(o=>pct(o.y,o.n))),mxH=Math.max(1,...hr.map(o=>pct(o.y,o.n))),mxD=Math.max(1,...days.map(([,o])=>o.y));
   const vbar=(v,max,lab,tip,best,attr='',al='')=>`<div class="bcol${al?' '+al:''}"${attr}><span class="bv">${lab}</span><span class="bar${best?' best':''}" style="height:${Math.max(2,Math.round(v/max*100))}%" tabindex="0" data-tip="${esc(tip)}" aria-label="${esc(tip)}"></span></div>`;
   const AL=(i,n)=>i<n/3?'al':i>=n*2/3?'ar':'';const route=x=>`data-ro="${esc(x.a)}" data-rd="${esc(x.b)}"`;
-  el.innerHTML=`<div class="rh"><div><h1>Baromètre</h1><p>${tot.n.toLocaleString('fr-FR')} trains des 30 prochains jours${st?' au départ de '+esc(city(st)):''} · données SNCF du jour</p></div><div class="acts"><button class="pill" type="button" data-share>${I('share')}Partager</button></div></div>${scope}
+  el.innerHTML=`<div class="rh"><div><h1>Baromètre</h1><p>${tot.n.toLocaleString('fr-FR')} trains des 30 prochains jours${st?' au départ de '+esc(city(st)):''} · données SNCF du jour</p></div><div class="acts"><a class="pill" href="#map" data-tab="map">${I('map')}Carte</a><button class="pill" type="button" data-share>${I('share')}Partager</button></div></div>${scope}
    <div class="kpis">
     <div class="kpi"><b>${pct(tot.y,tot.n)} %</b><span>des trains ont des places MAX</span></div>
     <div class="kpi"><b>${tot.y.toLocaleString('fr-FR')}</b><span>trains à 0 € à réserver</span></div>
@@ -754,7 +757,7 @@ async function drawMap(){const tok=++MAPTOK;if(S.o)MAPTO=false;else if(S.d)MAPTO
    <div class="mpl" id="mpl">${G.length?G.map(x=>{const sub=o?`${date?x.first.heure_depart:fD(x.first.date,{weekday:'short',day:'numeric'})+' · '+x.first.heure_depart} · dès ${fdur(x.d)}`:`${x.n} train${x.n>1?'s':''} à 0 € ${date===TODAY?"aujourd'hui":esc(when)}`;
       return `<button type="button" class="row" data-mk="${esc(x.k)}"><span class="rc"><div class="rt">${esc(o?city(x.k):pretty(x.k))}</div><div class="rs">${sub}</div></span>${o?`<span class="rn">${x.n}</span>`:''}<span class="chev">${I('chev')}</span></button>`}).join('')
      :`<div class="empty" style="box-shadow:none">Rien à 0 € ${esc(when)}${tl}. Essaie un autre jour.</div>`}
-     <p class="mfoot">Carte © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · Données SNCF Voyageurs (ODbL), mises à jour chaque matin. MAX+ est indépendant de SNCF.</p></div>`;
+     <a class="blink" href="#baro" data-tab="baro">${I('chart')}<span><b>Baromètre</b><small>Quand et où trouver le plus de places à 0 €</small></span>${I('chev')}</a><p class="mfoot">Carte © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · Données SNCF Voyageurs (ODbL), mises à jour chaque matin. MAX+ est indépendant de SNCF.</p></div>`;
   $('#mph').onclick=e=>{if(e.target.closest('[data-share]')||!mobile())return;mp.classList.toggle('big')};
   $('#mpl').onclick=e=>{const r=e.target.closest('[data-mk]');if(!r)return;const k=r.dataset.mk;if(o){mp.classList.remove('big');const m=MKS.get(k);if(m)MAP.panTo(m.getLatLng(),{animate:true});to?destSheet(k,o):destSheet(o,k)}else{pushRecent(k);go(to?{d:k,o:null}:{o:k,d:null},true)}};
   $('#mpl').onmouseover=e=>{const r=e.target.closest('[data-mk]');$$('.mk.hl').forEach(x=>x.classList.remove('hl'));const m=r&&MKS.get(r.dataset.mk);if(m){m.getElement()?.querySelector('.mk')?.classList.add('hl');m.setZIndexOffset(1e4)}};
