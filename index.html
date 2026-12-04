@@ -240,6 +240,37 @@ body.onmap{overflow:hidden;padding-bottom:0}body.onmap .top{border-color:var(--l
 @keyframes pop{from{opacity:0;transform:translate(-50%,-50%) scale(.3)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
 @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,79,46,.55)}70%{box-shadow:0 0 0 18px rgba(255,79,46,0)}100%{box-shadow:0 0 0 0 rgba(255,79,46,0)}}
 .arcl{stroke-linecap:round}
+/* baromètre */
+.bsc{display:flex;gap:6px;flex-wrap:wrap;margin:0 2px 14px}.bsc .chip{display:inline-flex;align-items:center;gap:6px}.bsc .chip .i{width:16px;height:16px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
+@media(max-width:820px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:16px}
+.kpi b{display:block;font:700 clamp(22px,3.4vw,30px)/1.1 "Space Grotesk";letter-spacing:-.02em}
+.kpi span{display:block;font-size:13px;color:var(--mut);margin-top:6px;line-height:1.35}
+.bgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media(max-width:820px){.bgrid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:18px 18px 14px}.card.wide{grid-column:1/-1}
+.card h2{margin:0;font:700 18px/1.2 "Space Grotesk";letter-spacing:-.01em}.cs{margin:4px 0 14px;font-size:13px;color:var(--mut)}
+.bchart{display:flex;align-items:flex-end;gap:6px;height:170px;border-bottom:1px solid var(--line);padding-top:4px}
+.bchart.thin{gap:3px}.bchart.days{gap:2px;height:140px}
+.bcol{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;height:100%;min-width:0}
+.bv{font:600 12px Inter;color:var(--ink);white-space:nowrap}
+.bar{position:relative;display:block;width:100%;max-width:46px;background:var(--co);border-radius:4px 4px 0 0;min-height:2px;cursor:default;outline-offset:2px}
+.bar.best{background:var(--hot)}
+.bar:hover,.bar:focus{filter:brightness(1.15)}
+.bar[data-tip]:hover::after,.bar[data-tip]:focus::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);background:var(--ink);color:var(--card);font:500 12px/1.35 Inter;padding:7px 10px;border-radius:9px;white-space:nowrap;z-index:5;pointer-events:none;box-shadow:var(--sh)}
+.bchart .bcol:first-child .bar[data-tip]:hover::after,.bchart .bcol:first-child .bar[data-tip]:focus::after{left:0;transform:none}
+.bchart .bcol:last-child .bar[data-tip]:hover::after,.bchart .bcol:last-child .bar[data-tip]:focus::after{left:auto;right:0;transform:none}
+.days .bcol{cursor:pointer}.days .bar{cursor:pointer}
+.baxis{display:flex;gap:6px;margin-top:6px}.thin+.baxis{gap:3px}.days+.baxis{gap:2px}
+.baxis span{flex:1;text-align:center;font-size:11.5px;color:var(--mut);white-space:nowrap;overflow:visible;min-width:0}
+.days+.baxis span{text-align:left}
+.slots{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}.slots span{font-size:12.5px;padding:5px 10px;border-radius:10px;background:var(--card2);color:var(--mut)}.slots span b{color:var(--ink)}.slots span.on{background:color-mix(in srgb,var(--hot) 12%,transparent);color:var(--hot)}.slots span.on b{color:var(--hot)}
+.list.flat{box-shadow:none;border:1px solid var(--line);border-radius:16px}
+.br{gap:10px;padding:11px 14px}.br .rt{font-size:14.5px}.br .rs{font-size:12px}
+.rbar{flex:none;width:70px;height:6px;border-radius:3px;background:var(--card2);overflow:hidden}.rbar i{display:block;height:100%;background:var(--co);border-radius:3px}
+.rp{flex:none;width:44px;text-align:right;font:700 14px "Space Grotesk"}
+@media(max-width:820px){.rbar{width:44px}}
 .dsa{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 4px}
 .leaflet-container{font:inherit}.leaflet-popup-content{margin:12px 14px;font-size:14px}.leaflet-popup-content b{font-size:15px}
 .tiles-dark{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9)}
@@ -262,7 +293,7 @@ body.onmap{overflow:hidden;padding-bottom:0}body.onmap .top{border-color:var(--l
   <a class="logo" href="#map"><b>MAX+</b></a>
   <span class="fresh" id="fresh"><i></i><span>Connexion…</span></span>
   <nav class="dnav" aria-label="Sections">
-    <a href="#map" data-tab="map">Carte</a><a href="#explore" data-tab="explore">Explorer</a><a href="#suivis" data-tab="suivis">Suivis <span class="bd" hidden></span></a>
+    <a href="#map" data-tab="map">Carte</a><a href="#explore" data-tab="explore">Explorer</a><a href="#baro" data-tab="baro">Baromètre</a><a href="#suivis" data-tab="suivis">Suivis <span class="bd" hidden></span></a>
   </nav>
   <button id="inst" type="button" hidden>Installer</button>
 </div></header>
@@ -288,6 +319,8 @@ body.onmap{overflow:hidden;padding-bottom:0}body.onmap .top{border-color:var(--l
 
 <section class="view" id="v-map"><div class="mapbox"><div id="map"></div><div class="mtop" id="mtop"></div><div class="mpanel" id="mpanel"></div></div></section>
 
+<section class="view" id="v-baro"><div class="wrap" id="bar"></div></section>
+
 <section class="view" id="v-suivis"><div class="wrap" style="max-width:760px">
   <div class="rh"><div><h1>Mes trajets suivis</h1><p>MAX+ vérifie les nouvelles places à chaque ouverture et toutes les 30 minutes.</p></div><div class="acts"><button class="pill" type="button" id="notif">Notifications</button></div></div>
   <div id="fl"></div>
@@ -295,7 +328,7 @@ body.onmap{overflow:hidden;padding-bottom:0}body.onmap .top{border-color:var(--l
 </main>
 
 <nav class="bnav" aria-label="Sections">
-  <a href="#map" data-tab="map"></a><a href="#explore" data-tab="explore"></a><a href="#suivis" data-tab="suivis"></a>
+  <a href="#map" data-tab="map"></a><a href="#explore" data-tab="explore"></a><a href="#baro" data-tab="baro"></a><a href="#suivis" data-tab="suivis"></a>
 </nav>
 <div class="scrim" id="scrim" hidden></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" hidden></div>
@@ -322,7 +355,7 @@ const I=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${({
  bell:'<path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 21a2 2 0 0 0 4 0"/>',share:'<path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>',
  search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',pin:'<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
  globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
- compass:'<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>',map:'<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>',
+ chart:'<path d="M4 20V11M10 20V5M16 20v-6M21 20H3"/>',compass:'<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>',map:'<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>',
  cal:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',tik:'<path d="M3 8a2 2 0 0 0 0 4v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4a2 2 0 0 0 0-4V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2z"/><path d="M14 4v14"/>',
  back:'<path d="M15 6l-6 6 6 6"/>',train:'<rect x="5" y="3" width="14" height="14" rx="4"/><path d="M5 11h14M9 21l-2-4M15 21l2-4"/><circle cx="9" cy="14" r=".5"/><circle cx="15" cy="14" r=".5"/>'
  })[n]}</svg>`;
@@ -376,7 +409,7 @@ function nearest(){return new Promise(ok=>{if(!navigator.geolocation){toast("La 
 const S={tab:'map',o:null,d:null,day:'all',t:'all',we:null};
 let DATES=[],WEEKENDS=[],TOK=0;
 function readHash(){const h=location.hash.slice(1);const i=h.indexOf('?');const tab=(i<0?h:h.slice(0,i))||'map';const p=new URLSearchParams(i<0?'':h.slice(i+1));
-  S.tab=['explore','map','suivis'].includes(tab)?tab:'map';S.o=p.get('o')||null;S.d=p.get('d')||null;S.day=p.get('j')||'all';S.t=p.get('t')||'all';S.we=p.get('we')||null;
+  S.tab=['explore','map','suivis','baro'].includes(tab)?tab:'map';S.o=p.get('o')||null;S.d=p.get('d')||null;S.day=p.get('j')||'all';S.t=p.get('t')||'all';S.we=p.get('we')||null;
   if(!p.has('o')&&!p.has('d')&&!h.includes('?'))S.o=LS.get('o',null)}
 function hashOf(){const p=new URLSearchParams();if(S.o)p.set('o',S.o);if(S.d)p.set('d',S.d);if(S.day!=='all')p.set('j',S.day);if(S.t!=='all')p.set('t',S.t);if(S.we&&S.day==='we')p.set('we',S.we);const q=p.toString();return'#'+S.tab+(q?'?'+q:'')}
 function go(ch,push){Object.assign(S,ch);if(S.o)LS.set('o',S.o);const h=hashOf();if(h!==location.hash)history[push?'pushState':'replaceState'](null,'',h);render()}
@@ -440,14 +473,14 @@ $$('[data-pick]').forEach(b=>b.addEventListener('click',()=>pickStation(b.datase
 $('#o-x').addEventListener('click',()=>go({o:null},true));$('#d-x').addEventListener('click',()=>go({d:null},true));
 $('#swp').addEventListener('click',()=>go({o:S.d,d:S.o}));
 $('#o-x').innerHTML=$('#d-x').innerHTML=I('x');$('#swp').innerHTML=I('swap');
-$$('.bnav a').forEach(a=>{const t=a.dataset.tab;a.innerHTML=I({explore:'compass',map:'map',suivis:'bell'}[t])+'<span>'+{explore:'Explorer',map:'Carte',suivis:'Suivis'}[t]+'</span>'+(t==='suivis'?'<span class="bd" hidden></span>':'')});
+$$('.bnav a').forEach(a=>{const t=a.dataset.tab;a.innerHTML=I({explore:'compass',map:'map',suivis:'bell',baro:'chart'}[t])+'<span>'+{explore:'Explorer',map:'Carte',suivis:'Suivis',baro:'Baromètre'}[t]+'</span>'+(t==='suivis'?'<span class="bd" hidden></span>':'')});
 document.addEventListener('click',e=>{const a=e.target.closest('a[data-tab],a.logo');if(!a||e.metaKey||e.ctrlKey)return;e.preventDefault();go({tab:a.dataset.tab||'map'},true);if(a.classList.contains('logo'))scrollTo({top:0})});
 addEventListener('scroll',()=>$('#top').classList.toggle('sc',scrollY>4),{passive:true});
 
 /* ---------- rendu ---------- */
 const skel=n=>`<div class="list">${'<div class="sk"></div>'.repeat(n)}</div>`;
 const fail=e=>`<div class="empty"><h2>Connexion impossible</h2>Les données SNCF ne répondent pas (${esc(e.message)}). Vérifie ta connexion puis réessaie.<br><button class="pill p" style="margin-top:14px" type="button" onclick="location.reload()">Réessayer</button></div>`;
-function render(){drawSearch();if(S.tab==='map')return drawMap();if(S.tab==='suivis')return drawFollows();
+function render(){drawSearch();if(S.tab==='map')return drawMap();if(S.tab==='suivis')return drawFollows();if(S.tab==='baro')return drawBaro();
   const el=$('#res');if(!RAW.length){el.innerHTML=skel(6);return}
   if(!S.o&&!S.d)return drawHello(el);
   if(S.o&&S.d)return drawRoute(el,++TOK);
@@ -613,6 +646,66 @@ function drawFollows(){const l=follows(),el=$('#fl');
   el.querySelectorAll('[data-fo]').forEach(b=>b.addEventListener('click',()=>{const l2=follows();const f=l2.find(x=>x.a===b.dataset.fo&&x.b===b.dataset.v);if(f){f.fresh=0;LS.set('follows',l2);badge()}S.o=b.dataset.fo},true));
   $('#chk').onclick=()=>{const l2=follows();l2.forEach(f=>f.fresh=0);LS.set('follows',l2);checkFollows(false)}}
 $('#notif').onclick=async()=>{try{const p=await Notification.requestPermission();toast(p==='granted'?'Notifications activées':'Notifications refusées par le navigateur')}catch(e){toast('Notifications non disponibles ici')}};
+
+/* ---------- baromètre ---------- */
+let BALL=false,BTOK=0;
+const pct=(y,n)=>n?Math.round(100*y/n):0;
+const WD=['lundi','mardi','mercredi','jeudi','vendredi','samedi','dimanche'];
+const SLOTS=[[5,9,'5h – 9h'],[9,12,'9h – 12h'],[12,16,'12h – 16h'],[16,20,'16h – 20h'],[20,24,'20h – minuit']];
+function rateRow(k,y,n,href,sub){return `<button type="button" class="row br" ${href}><span class="rc"><div class="rt">${k}</div><div class="rs">${sub||`${y.toLocaleString('fr-FR')} trains à 0 € sur ${n.toLocaleString('fr-FR')}`}</div></span><span class="rbar" aria-hidden="true"><i style="width:${Math.max(2,pct(y,n))}%"></i></span><span class="rp">${pct(y,n)} %</span></button>`}
+async function drawBaro(){const tok=++BTOK;const el=$('#bar');const st=BALL?null:S.o;
+  const scope=`<div class="bsc" role="group" aria-label="Périmètre"><button type="button" class="chip${st?'':' on'}" id="bsall">Toute la France</button>${S.o?`<button type="button" class="chip${st?' on':''}" id="bsme">Depuis ${esc(city(S.o))}</button>`:''}<button type="button" class="chip" id="bspick">${I('search')}${S.o?'Autre gare':'Choisir ma gare'}</button></div>`;
+  el.innerHTML=`<div class="rh"><div><h1>Baromètre</h1><p>Où et quand trouver des places MAX à 0 €${st?' depuis '+esc(city(st)):''}.</p></div></div>${scope}<div class="bgrid">${'<div class="sk" style="height:120px"></div>'.repeat(4)}</div>`;
+  const wire=()=>{$('#bsall').onclick=()=>{BALL=true;drawBaro()};if($('#bsme'))$('#bsme').onclick=()=>{BALL=false;drawBaro()};$('#bspick').onclick=()=>{BALL=false;pickStation('o')}};wire();
+  const w=st?`origine=${sq(st)}`:undefined;
+  let D,H,R;try{[D,H,R]=await Promise.all([rec({select:'date,od_happy_card,count(*) as n',where:w,group_by:'date,od_happy_card',limit:-1}),rec({select:'heure_depart,od_happy_card,count(*) as n',where:w,group_by:'heure_depart,od_happy_card',limit:-1}),rec({select:'origine,destination,od_happy_card,count(*) as n',where:w,group_by:'origine,destination,od_happy_card',limit:-1})])}
+  catch(e){if(tok===BTOK)el.innerHTML+=fail(e);return}
+  if(tok!==BTOK||S.tab!=='baro')return;
+  const yes=r=>r.od_happy_card==='OUI';
+  /* par date et jour de semaine */
+  const byD=new Map();for(const r of D.results){const d=r.date.slice(0,10);if(d<TODAY)continue;const o=byD.get(d)||{y:0,n:0};o.n+=r.n;if(yes(r))o.y+=r.n;byD.set(d,o)}
+  const days=[...byD].sort((a,b)=>a[0].localeCompare(b[0]));
+  const wd=WD.map(()=>({y:0,n:0}));for(const[d,o]of days){const i=(pd(d).getDay()+6)%7;wd[i].y+=o.y;wd[i].n+=o.n}
+  const tot=days.reduce((s,[,o])=>({y:s.y+o.y,n:s.n+o.n}),{y:0,n:0});
+  /* par heure */
+  const hr=Array.from({length:24},()=>({y:0,n:0}));for(const r of H.results){const h=+r.heure_depart.slice(0,2);if(!(h>=0&&h<24))continue;hr[h].n+=r.n;if(yes(r))hr[h].y+=r.n}
+  const sl=SLOTS.map(([a,b,l])=>{const o={y:0,n:0,l};for(let h=a;h<b;h++){o.y+=hr[h].y;o.n+=hr[h].n}return o});
+  /* trajets */
+  const rt=new Map();for(const r of R.results){if(r.origine===r.destination)continue;const k=r.origine+'|'+r.destination;const o=rt.get(k)||{a:r.origine,b:r.destination,y:0,n:0};o.n+=r.n;if(yes(r))o.y+=r.n;rt.set(k,o)}
+  const RT=[...rt.values()];const minN=st?10:30;const big=RT.filter(x=>x.n>=minN);
+  const easy=big.slice().sort((x,y)=>y.y/y.n-x.y/x.n||y.n-x.n).slice(0,10);
+  const hard=big.slice().sort((x,y)=>x.y/x.n-y.y/y.n||y.n-x.n).slice(0,8);
+  const axes=RT.slice().sort((x,y)=>y.n-x.n).slice(0,12);
+  const gs=new Map();for(const x of RT){const k=st?x.b:x.a;const o=gs.get(k)||{k,y:0,n:0};o.y+=x.y;o.n+=x.n;gs.set(k,o)}
+  const G=[...gs.values()].filter(x=>x.n>=minN).sort((x,y)=>y.y-x.y).slice(0,12);
+  const bw=wd.reduce((b,o,i)=>pct(o.y,o.n)>pct(wd[b].y,wd[b].n)?i:b,0),ww=wd.reduce((b,o,i)=>o.n&&pct(o.y,o.n)<pct(wd[b].y,wd[b].n)?i:b,0);
+  const bs=sl.reduce((b,o,i)=>pct(o.y,o.n)>pct(sl[b].y,sl[b].n)?i:b,0);
+  const bd=days.reduce((b,x)=>!b||x[1].y>b[1].y?x:b,null);
+  const mxW=Math.max(1,...wd.map(o=>pct(o.y,o.n))),mxH=Math.max(1,...hr.map(o=>pct(o.y,o.n))),mxD=Math.max(1,...days.map(([,o])=>o.y));
+  const vbar=(v,max,lab,tip,best,attr='')=>`<div class="bcol"${attr}><span class="bv">${lab}</span><span class="bar${best?' best':''}" style="height:${Math.max(2,Math.round(v/max*100))}%" tabindex="0" data-tip="${esc(tip)}" aria-label="${esc(tip)}"></span></div>`;
+  const route=x=>`data-ro="${esc(x.a)}" data-rd="${esc(x.b)}"`;
+  el.innerHTML=`<div class="rh"><div><h1>Baromètre</h1><p>${tot.n.toLocaleString('fr-FR')} trains des 30 prochains jours${st?' au départ de '+esc(city(st)):''} · données SNCF du jour</p></div><div class="acts"><button class="pill" type="button" data-share>${I('share')}Partager</button></div></div>${scope}
+   <div class="kpis">
+    <div class="kpi"><b>${pct(tot.y,tot.n)} %</b><span>des trains ont des places MAX</span></div>
+    <div class="kpi"><b>${tot.y.toLocaleString('fr-FR')}</b><span>trains à 0 € à réserver</span></div>
+    <div class="kpi"><b>Le ${WD[bw]}</b><span>meilleur jour (${pct(wd[bw].y,wd[bw].n)} %)${wd[ww].n?`, le ${WD[ww]} le pire (${pct(wd[ww].y,wd[ww].n)} %)`:''}</span></div>
+    <div class="kpi"><b>${esc(sl[bs].l)}</b><span>meilleur moment (${pct(sl[bs].y,sl[bs].n)} %)</span></div>
+   </div>
+   <div class="bgrid">
+    <section class="card"><h2>Par jour de la semaine</h2><p class="cs">Part des trains avec des places MAX</p><div class="bchart">${wd.map((o,i)=>vbar(pct(o.y,o.n),mxW,pct(o.y,o.n)+' %',`${WD[i]} : ${pct(o.y,o.n)} % (${o.y} trains à 0 € sur ${o.n})`,i===bw)).join('')}</div><div class="baxis">${WD.map(d=>`<span>${d.slice(0,3)}.</span>`).join('')}</div></section>
+    <section class="card"><h2>Par heure de départ</h2><p class="cs">Part des trains avec des places MAX, de 5h à minuit</p><div class="bchart thin">${hr.slice(5).map((o,i)=>vbar(pct(o.y,o.n),mxH,'',`${i+5}h : ${pct(o.y,o.n)} % (${o.y} trains à 0 € sur ${o.n})`,pct(o.y,o.n)===mxH&&o.n>0)).join('')}</div><div class="baxis">${hr.slice(5).map((_,i)=>`<span>${(i+5)%3===0?(i+5)+'h':''}</span>`).join('')}</div>
+     <div class="slots">${sl.map((o,i)=>`<span class="${i===bs?'on':''}">${esc(o.l)} <b>${pct(o.y,o.n)} %</b></span>`).join('')}</div></section>
+    <section class="card wide"><h2>Les 30 prochains jours</h2><p class="cs">Nombre de trains à 0 € par jour${bd?` · record : ${esc(fD(bd[0],{weekday:'long',day:'numeric',month:'long'}))} (${bd[1].y.toLocaleString('fr-FR')})`:''}. Touche un jour pour l'ouvrir sur la carte.</p><div class="bchart days">${days.map(([d,o])=>vbar(o.y,mxD,'',`${fD(d,{weekday:'long',day:'numeric',month:'long'})} : ${o.y} trains à 0 € (${pct(o.y,o.n)} %)`,bd&&d===bd[0],` data-bday="${d}"`)).join('')}</div><div class="baxis">${days.map(([d],i)=>`<span>${i%5===0?esc(fD(d,{day:'numeric',month:'short'})):''}</span>`).join('')}</div></section>
+    <section class="card"><h2>${st?'Destinations':'Trajets'} les plus faciles</h2><p class="cs">Au moins ${minN} trains sur la période</p><div class="list flat">${easy.map(x=>rateRow(esc(st?city(x.b):city(x.a)+' → '+city(x.b)),x.y,x.n,route(x))).join('')||'<div class="empty">Pas assez de données.</div>'}</div></section>
+    <section class="card"><h2>${st?'Destinations':'Trajets'} les plus durs</h2><p class="cs">Au moins ${minN} trains, presque jamais à 0 €</p><div class="list flat">${hard.map(x=>rateRow(esc(st?city(x.b):city(x.a)+' → '+city(x.b)),x.y,x.n,route(x))).join('')||'<div class="empty">Pas assez de données.</div>'}</div></section>
+    <section class="card"><h2>${st?'Destinations les plus desservies':'Grands axes'}</h2><p class="cs">Les ${st?'destinations':'trajets'} avec le plus de trains</p><div class="list flat">${axes.map(x=>rateRow(esc(st?city(x.b):city(x.a)+' → '+city(x.b)),x.y,x.n,route(x))).join('')}</div></section>
+    <section class="card"><h2>${st?'Où aller le plus facilement':'Gares avec le plus de places'}</h2><p class="cs">Classées par nombre de trains à 0 €</p><div class="list flat">${G.map(x=>rateRow(esc(pretty(x.k)),x.y,x.n,st?`data-ro="${esc(st)}" data-rd="${esc(x.k)}"`:`data-bo="${esc(x.k)}"`)).join('')}</div></section>
+   </div>
+   <p class="foot">Calcul MAX+ sur le jeu de données SNCF « tgvmax » (champ od_happy_card), mis à jour chaque matin. Un « train » = un trajet origine → destination à une date. Les places partent vite : un pourcentage élevé ne garantit pas qu'il en reste.</p>`;
+  wire();
+  el.onclick=e=>{const r=e.target.closest('[data-ro]');if(r){go({tab:'explore',o:r.dataset.ro,d:r.dataset.rd,day:'all'},true);scrollTo({top:0});return}
+    const b=e.target.closest('[data-bo]');if(b){go({tab:'map',o:b.dataset.bo,d:null},true);return}
+    const d=e.target.closest('[data-bday]');if(d){go({tab:'map',day:d.dataset.bday,d:null},true)}}}
 
 /* ---------- carte ---------- */
 let MAP,LAYER,MAPFIT,MAPTOK=0,DSTOK=0,MKS=new Map();

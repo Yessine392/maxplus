@@ -16,6 +16,7 @@
   "shortcuts": [
     { "name": "Carte", "url": "/#map" },
     { "name": "Explorer", "url": "/#explore" },
+    { "name": "Baromètre", "url": "/#baro" },
     { "name": "Suivis", "url": "/#suivis" }
   ]
 }
