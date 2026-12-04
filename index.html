@@ -411,7 +411,7 @@ async function weekend(){
 }
 
 /* ---------- Carte ---------- */
-let MAP,LAYER,COORDS;
+let MAP,LAYER,COORDS,MAPFIT;const mapRO=new ResizeObserver(()=>{if(MAP&&MAPFIT)MAPFIT()});mapRO.observe(document.getElementById('map'));
 const EXTRA={'PARIS':[48.8566,2.3522],'AEROPORT ROISSY CDG 2 TGV':[49.0041,2.5711],'MARNE LA VALLEE CHESSY':[48.8698,2.7826],'BERLIN HBF':[52.5251,13.3694],'BERLIN SUDKREUZ':[52.4753,13.3654],'BERLIN GESUNDBRUNNEN':[52.5487,13.3885],'BARCELONA SANTS':[41.3791,2.1403],'BASEL SBB':[47.5476,7.5897],'BRUXELLES MIDI':[50.8358,4.3365],'FRANKFURT AM MAIN HBF':[50.1071,8.6638],'STUTTGART HBF':[48.7843,9.1817],'MUNCHEN HBF':[48.1402,11.5586],'MANNHEIM HBF':[49.4795,8.469],'KARLSRUHE HBF':[48.9935,8.4019],'AUGSBURG HBF':[48.3655,10.8854],'ULM HBF':[48.3994,9.9827],'FREIBURG BREISGAU HBF':[47.9977,7.8412],'GENEVE':[46.2101,6.1425],'GENEVE CORNAVIN':[46.2101,6.1425],'LAUSANNE':[46.5168,6.6291],'ZURICH HB':[47.3779,8.5403],'LUXEMBOURG':[49.6,6.1338],'MILANO PORTA GARIBALDI':[45.4849,9.1873],'TORINO PORTA SUSA':[45.0716,7.6653],'MADRID PUERTA DE ATOCHA':[40.4065,-3.6895],'SAARBRUECKEN SARREBRUCK':[49.2409,6.9909],'FIGUERES VILAFANT':[42.2647,2.9437],'GIRONA':[41.979,2.817],'ERFURT HBF':[50.972,11.038],'HALLE SAALE HBF':[51.477,11.987],'LAHR SCHWARZW':[48.34,7.84],'OFFENBURG':[48.476,7.946],'RINGSHEIM EUROPA PARK':[48.25,7.77],'L HOSPITALET PRES L AND':[42.59,1.8],'MONTDAUPHIN GUILLESTRE':[44.67,6.61],'OUX CESANA CLAV SESTRIERE':[45.03,6.83],'FRESNES AU MONT':[48.9,5.43],'ST MIHIEL':[48.89,5.54],'ST MIHIEL DETENTION':[48.88,5.55],'SAMPIGNY CENTRE':[48.84,5.5],'SOUILLY':[49.02,5.28],'TGV HAUTE PICARDIE':[49.859,2.832],'VALLORBE':[46.712,6.378],'BADEN BADEN':[48.79,8.19],'KAISERSLAUTERN HBF':[49.4378,7.7689]};
 async function coords(){
   if(COORDS)return COORDS;
@@ -443,7 +443,7 @@ async function carte(){
     const ts=l.sort((a,b)=>mn(a.heure_depart)-mn(b.heure_depart)).slice(0,8).map(r=>`${esc(r.heure_depart)} → ${esc(r.heure_arrivee)}${o?'':' · '+esc(pretty(r.destination))}`).join('<br>');
     m.bindPopup(`<b>${esc(pretty(s))}</b><br>${l.length} train${l.length>1?'s':''} à 0 €<br><small>${ts}${l.length>8?'<br>…':''}</small>${o?`<br><button class="btn sm" data-go="trajet" data-a="${esc(o)}" data-b="${esc(s)}" style="margin-top:6px">Calendrier</button>`:`<br><button class="btn sm" data-from="${esc(s)}" style="margin-top:6px">Voir ses destinations</button>`}`);
   }
-  const fit=()=>{MAP.invalidateSize(false);const B=o&&pts.length>1?L.latLngBounds(pts):L.latLngBounds([[42.3,-4.8],[51.1,8.3]]);MAP.fitBounds(B,{padding:[30,30],maxZoom:8,animate:false})};fit();setTimeout(fit,250);
+  const fit=()=>{MAP.invalidateSize(false);const B=o&&pts.length>1?L.latLngBounds(pts):L.latLngBounds([[42.3,-4.8],[51.1,8.3]]);MAP.fitBounds(B,{padding:[30,30],maxZoom:8,animate:false})};MAPFIT=fit;fit();setTimeout(fit,250);
   note.textContent=`${rows.length.toLocaleString('fr-FR')} trains à 0 € le ${fmtD(date,{weekday:'long',day:'numeric',month:'long'})}${o?' depuis '+pretty(o):''} · ${shown} gares sur la carte${g.size>shown?' ('+(g.size-shown)+' sans coordonnées)':''}.`;
 }
 document.addEventListener('click',e=>{const f=e.target.closest('[data-from]');if(f){$('#m-o').value=pretty(f.dataset.from);carte()}});
