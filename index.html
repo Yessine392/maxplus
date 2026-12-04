@@ -175,8 +175,13 @@ svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .bt.p{background:var(--co);color:#fff}
 .bt2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .note{font-size:12px;color:var(--mut);margin-top:12px;line-height:1.45}
-.leg{border-left:3px solid var(--co);padding:2px 0 2px 12px;margin:12px 0}
-.leg+.leg{border-color:var(--hot)}
+.leg{border-left:3px solid var(--lc,var(--co));padding:2px 0 2px 12px;margin:12px 0}
+.dcp{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:0 4px 10px;font-size:13px;font-weight:600;color:var(--mut)}
+.dcp label{display:inline-flex;align-items:center;gap:6px}
+.dcp select{height:34px;border-radius:11px;border:1px solid var(--line);background:var(--card);padding:0 8px;font:600 13px Inter;color:var(--ink)}
+.dcp .ck input{width:18px;height:18px;accent-color:var(--co)}
+.lgs{display:flex;gap:3px;margin-left:auto}.lgs i{width:14px;height:4px;border-radius:2px;background:var(--co)}.lgs i:nth-child(2){background:var(--hot)}.lgs i:nth-child(3){background:var(--ok)}
+.via.alt{display:flex;align-items:center;gap:5px;color:var(--coT);font-weight:600}.via.alt .i{width:14px;height:14px}
 .waitb{font-size:13px;font-weight:700;color:var(--hot);margin:2px 0 2px 15px}
 
 /* carte */
@@ -192,6 +197,9 @@ body.onmap{overflow:hidden;padding-bottom:0}body.onmap .top{border-color:var(--l
 .mfl .lb{display:block;font-size:11.5px;color:var(--mut);font-weight:600;letter-spacing:.02em}
 .mfl .vl{display:block;font-size:17px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.01em}
 .mfl .vl.ph{color:var(--mut);font-weight:600}
+.mdot.to{background:var(--co);box-shadow:0 0 0 4px color-mix(in srgb,var(--co) 22%,transparent)}
+.mmode{flex:none;display:flex;flex-direction:column;gap:2px;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:3px;font-size:11px;font-weight:700;color:var(--mut)}
+.mmode span{padding:3px 8px;border-radius:9px}.mmode span.on{background:var(--ink);color:var(--card)}
 .mdot{width:14px;height:14px;border-radius:50%;background:var(--hot);box-shadow:0 0 0 4px color-mix(in srgb,var(--hot) 22%,transparent);flex:none}
 .mb{flex:none;width:42px;height:42px;border-radius:14px;display:grid;place-items:center;color:var(--ink);background:var(--card2);border:1px solid var(--line)}
 .mb:hover{background:var(--coS);color:var(--coT)}.mb.ac{background:var(--co);border-color:var(--co);color:#fff}
@@ -502,19 +510,52 @@ async function drawRoute(el,tok){
   else h+=`<div class="empty" style="padding:20px">Aucun train direct à 0 € ${esc(dayLabel(sel))}.${total?' Les jours en bleu en ont.':''}</div>`;
   if(full.length)h+=`<details style="margin-top:10px"><summary class="pill" style="list-style:none;display:inline-flex">${full.length} train${full.length>1?'s':''} complet${full.length>1?'s':''} en MAX</summary><div class="list" style="margin-top:8px">${full.map(r=>trainBtn(r)).join('')}</div></details>`;
   h+=`<div id="cmb"></div>`;dl.innerHTML=h;
-  if(!ok.length)combos(a,b,sel,tok,$('#cmb'));else $('#cmb').innerHTML=`<button class="pill" style="margin-top:14px" type="button" id="cmbb">${I('train')}Voir aussi avec une correspondance</button>`,$('#cmbb').onclick=()=>combos(a,b,sel,tok,$('#cmb'));
+  if(!ok.length)combos(a,b,sel,tok,$('#cmb'));else $('#cmb').innerHTML=`<button class="pill" style="margin-top:14px" type="button" id="cmbb">${I('train')}Découper le trajet : correspondances, gares proches</button>`,$('#cmbb').onclick=()=>combos(a,b,sel,tok,$('#cmb'));
 }
 let COMBOS=[];
-async function combos(a,b,date,tok,el){el.innerHTML='<div class="sub">Avec une correspondance</div>'+skel(3);
-  let L1,L2;try{[L1,L2]=await Promise.all([exp({where:`origine=${sq(a)}`,refine:[OUI,'date:'+date]}),exp({where:`destination=${sq(b)}`,refine:[OUI,'date:'+date]})])}catch(e){el.innerHTML=fail(e);return}
+/* découpage d'itinéraire : jusqu'à 3 trains à 0 €, gares proches en option */
+const near=(s,R)=>{const c=COORDS&&COORDS.get(s);if(!c)return[];const o=[];for(const[k,v]of COORDS){if(k===s||!RAW.includes(k))continue;const d=km(c,v);if(d<=R)o.push({k,d})}return o.sort((x,y)=>x.d-y.d).slice(0,4)};
+const minW=s=>/intramuros/i.test(s)?60:15;
+let DCP={after:null,alt:true,legs:3};
+async function combos(a,b,date,tok,el){
+  const head=(n)=>`<div class="sub dch"><span>Découper le trajet${n?' · '+n+' solution'+(n>1?'s':''):''}</span></div>
+   <div class="dcp"><label>Partir après <select id="dca">${['',...Array.from({length:18},(_,i)=>pad(i+5)+':00')].map(v=>`<option value="${v}"${(DCP.after||'')===v?' selected':''}>${v?v.replace(':00','h'):'n\'importe quand'}</option>`).join('')}</select></label>
+   <label>Trains max <select id="dcl"><option value="2"${DCP.legs===2?' selected':''}>2</option><option value="3"${DCP.legs===3?' selected':''}>3</option></select></label>
+   <label class="ck"><input type="checkbox" id="dcn"${DCP.alt?' checked':''}> Gares proches</label></div>`;
+  const wire=()=>{$('#dca').onchange=e=>{DCP.after=e.target.value||null;combos(a,b,date,tok,el)};$('#dcl').onchange=e=>{DCP.legs=+e.target.value;combos(a,b,date,tok,el)};$('#dcn').onchange=e=>{DCP.alt=e.target.checked;combos(a,b,date,tok,el)}};
+  el.innerHTML=head()+skel(3);wire();
+  let rows;try{rows=await exp({refine:[OUI,'date:'+date],select:'date,train_no,origine,destination,heure_depart,heure_arrivee,od_happy_card'});await coords()}catch(e){if(tok===TOK)el.innerHTML=fail(e);return}
   if(tok!==TOK)return;
-  L1=L1.filter(r=>notPast(r)&&todOk(r)&&mn(r.heure_arrivee)>=mn(r.heure_depart)&&r.destination!==b);L2=L2.filter(r=>mn(r.heure_arrivee)>=mn(r.heure_depart)&&r.origine!==a);
-  const byX=new Map();for(const r of L2){if(!byX.has(r.origine))byX.set(r.origine,[]);byX.get(r.origine).push(r)}
-  const res=[];for(const r1 of L1){const l2=byX.get(r1.destination);if(!l2)continue;const arr=mn(r1.heure_arrivee),need=/intramuros/i.test(r1.destination)?60:15;
-    for(const r2 of l2){const w=mn(r2.heure_depart)-arr,same=r2.train_no===r1.train_no&&w>=0;if(same||(w>=need&&w<=240))res.push({r1,r2,w,same,tot:mn(r2.heure_arrivee)-mn(r1.heure_depart)})}}
-  const seen=new Set();COMBOS=res.sort((x,y)=>(y.same-x.same)||x.tot-y.tot).filter(c=>{const k=c.r1.heure_depart+'|'+c.r2.heure_arrivee;if(seen.has(k))return false;seen.add(k);return true}).sort((x,y)=>mn(x.r1.heure_depart)-mn(y.r1.heure_depart)).slice(0,25);
-  el.innerHTML=`<div class="sub">Avec une correspondance${COMBOS.length?' · '+COMBOS.length:''}</div>`+(COMBOS.length?`<div class="list">${COMBOS.map((c,i)=>`<button type="button" class="cb" data-combo="${i}"><div class="cbh"><span class="tt">${esc(c.r1.heure_depart)} <span class="ar">→ ${esc(c.r2.heure_arrivee)}</span></span><span class="zero" style="grid-row:auto">0 €</span></div><div class="via">${c.same?'Même train, 2 billets':'Via'} <b>${esc(city(c.r1.destination))}</b> · ${c.same?'sans changer':'attente '+fdur(c.w)} · ${fdur(c.tot)} au total</div></button>`).join('')}</div>`:'<div class="empty" style="padding:20px">Pas de combinaison à 0 € ce jour-là non plus.</div>')}
-
+  rows=rows.filter(r=>mn(r.heure_arrivee)>=mn(r.heure_depart));
+  const A=[{k:a,d:0},...(DCP.alt?near(a,35):[])],B=[{k:b,d:0},...(DCP.alt?near(b,45):[])];const Bm=new Map(B.map(x=>[x.k,x.d])),Am=new Map(A.map(x=>[x.k,x.d]));
+  const by=new Map();for(const r of rows){if(!by.has(r.origine))by.set(r.origine,[]);by.get(r.origine).push(r)}
+  const t0=Math.max(DCP.after?mn(DCP.after):0,date===TODAY?nowMin():0);const res=[];let ops=0;
+  const dfs=(path,seen)=>{if(++ops>4e5)return;const last=path[path.length-1];
+    if(Bm.has(last.destination)){res.push(path.slice());return}
+    if(path.length>=DCP.legs)return;const arr=mn(last.heure_arrivee),need=minW(last.destination);
+    for(const r of by.get(last.destination)||[]){const w=mn(r.heure_depart)-arr,same=r.train_no===last.train_no&&w>=0;if(!(same||(w>=need&&w<=240)))continue;if(seen.has(r.destination))continue;
+      seen.add(r.destination);path.push(r);dfs(path,seen);path.pop();seen.delete(r.destination)}};
+  for(const s of A)for(const r of by.get(s.k)||[]){if(mn(r.heure_depart)<t0||Am.has(r.destination)&&!Bm.has(r.destination))continue;dfs([r],new Set([s.k,r.destination]))}
+  const mk=p=>{const f=p[0],l=p[p.length-1];const waits=p.slice(1).map((r,i)=>({w:mn(r.heure_depart)-mn(p[i].heure_arrivee),same:r.train_no===p[i].train_no}));
+    return{legs:p,waits,tot:mn(l.heure_arrivee)-mn(f.heure_depart),altA:Am.get(f.origine)||0,altB:Bm.get(l.destination)||0}};
+  let C=res.filter(p=>p.length>1||p[0].origine!==a||p[0].destination!==b).map(mk);
+  const score=c=>c.tot+(c.legs.length-1)*25+(c.altA+c.altB)*1.2;
+  const best=new Map();for(const c of C){const k=c.legs[0].heure_depart+'|'+c.legs[c.legs.length-1].heure_arrivee;const o=best.get(k);if(!o||score(c)<score(o))best.set(k,c)}
+  const BV=[...best.values()];C=BV.filter(c=>!BV.some(d=>d!==c&&mn(d.legs[0].heure_depart)>=mn(c.legs[0].heure_depart)&&mn(d.legs[d.legs.length-1].heure_arrivee)<=mn(c.legs[c.legs.length-1].heure_arrivee)&&score(d)<score(c)-30));
+  COMBOS=C.sort((x,y)=>mn(x.legs[0].heure_depart)-mn(y.legs[0].heure_depart)).slice(0,40);
+  const via=c=>{const st=c.legs.slice(0,-1).map(r=>city(r.destination));return st.length?'Via <b>'+st.map(esc).join('</b> puis <b>')+'</b>':'Direct'};
+  const alt=c=>[c.altA?`départ ${esc(city(c.legs[0].origine))} (${Math.round(c.altA)} km)`:'',c.altB?`arrivée ${esc(city(c.legs[c.legs.length-1].destination))} (${Math.round(c.altB)} km)`:''].filter(Boolean).join(' · ');
+  el.innerHTML=head(COMBOS.length)+(COMBOS.length?`<div class="list">${COMBOS.map((c,i)=>{const f=c.legs[0],l=c.legs[c.legs.length-1];return `<button type="button" class="cb" data-combo="${i}"><div class="cbh"><span class="tt">${esc(f.heure_depart)} <span class="ar">→ ${esc(l.heure_arrivee)}</span></span><span class="lgs">${c.legs.map(()=>'<i></i>').join('')}</span><span class="zero" style="grid-row:auto">0 €</span></div><div class="via">${via(c)} · ${fdur(c.tot)} · ${c.legs.length} billet${c.legs.length>1?'s':''}</div>${alt(c)?`<div class="via alt">${I('pin')}${alt(c)}</div>`:''}</button>`}).join('')}</div>`
+    :`<div class="empty" style="padding:20px">Aucun découpage à 0 € ce jour-là${DCP.after?' après '+DCP.after.replace(':00','h'):''}.${DCP.legs<3?' Essaie avec 3 trains.':''}${DCP.alt?'':' Active les gares proches.'}</div>`);wire()}
+function comboSheet(c){const f=c.legs[0],l=c.legs[c.legs.length-1];
+  const leg=(r,i)=>`<div class="leg" style="--lc:${['var(--co)','var(--hot)','var(--ok)'][i]||'var(--co)'}"><div class="tt">${esc(r.heure_depart)} <span class="ar">→ ${esc(r.heure_arrivee)}</span></div><div class="ts">${esc(city(r.origine))} → ${esc(city(r.destination))} · train ${esc(r.train_no)} · ${fdur(dur(r.heure_depart,r.heure_arrivee))}</div><button class="pill p" style="margin-top:8px" type="button" data-bk="${esc(JSON.stringify(pick(r)))}">${I('tik')}Réserver ce train</button></div>`;
+  const w=x=>`<div class="waitb">${x.w.same?'Reste dans le même train (2 billets)':'Correspondance · '+fdur(x.w.w)+(/intramuros/i.test(x.at)?' · peut demander de changer de gare':'')}</div>`;
+  const bb=c.altB?`<a class="pill" style="margin-top:6px" target="_blank" rel="noopener" href="https://www.blablacar.fr/search?fn=${encodeURIComponent(city(l.destination))}&tn=${encodeURIComponent(city(S.d||l.destination))}&db=${l.date}&seats=1">${I('pin')}Finir en covoiturage (BlaBlaCar)</a>`:'';
+  openSheet(`<div class="shd"><h2>${esc(city(f.origine))} → ${esc(city(l.destination))}</h2><button class="x" data-close aria-label="Fermer">${I('x')}</button></div><div class="sb">
+   <div class="big">${esc(f.heure_depart)} → ${esc(l.heure_arrivee)}</div><div style="color:var(--mut);margin-top:4px">${esc(dayLabel(f.date))} · ${fdur(c.tot)} · ${c.legs.length} réservation${c.legs.length>1?'s':''} à 0 €</div>
+   ${c.legs.map((r,i)=>(i?w({w:c.waits[i-1],at:c.legs[i-1].destination}):'')+leg(r,i)).join('')}
+   ${c.altB?`<div class="waitb" style="color:var(--mut)">Puis ${Math.round(c.altB)} km jusqu'à ${esc(city(S.d||''))}</div>${bb}`:''}
+   <p class="note">Chaque train se réserve séparément sur SNCF Connect, avec ton compte MAX. Garde de la marge : en cas de retard, le train suivant n'est pas garanti.</p></div>`)}
 /* week-end */
 async function drawWeekend(el,tok){const o=S.o;const w=WEEKENDS.find(x=>x.sat===S.we)||WEEKENDS[0];if(!w){el.innerHTML='<div class="empty">Aucun week-end dans les 30 prochains jours.</div>';return}
   el.innerHTML=skel(6);
@@ -541,11 +582,6 @@ function trainSheet(r){const d=dur(r.heure_depart,r.heure_arrivee);const fl=foll
    <div class="bt2"><button class="bt" type="button" id="ag">${I('cal')}Agenda</button><button class="bt" type="button" id="fw">${I('bell')}${fl?'Suivi':'Suivre'}</button></div>
    <p class="note">Réserver ouvre SNCF Connect directement sur les résultats de ce trajet, ce jour-là. Connecte-toi avec ton compte MAX : le train de ${esc(r.heure_depart.replace(':','h'))} s'affiche à 0 €, il reste à le choisir et valider. Les places viennent des données du matin et peuvent partir dans la journée.</p></div>`);
   $('#bk').onclick=()=>book(r);$('#ag').onclick=()=>ics(r);$('#fw').onclick=()=>{toggleFollow(r.origine,r.destination);closeSheet();render()}}
-function comboSheet(c){const leg=r=>`<div class="leg"><div class="tt">${esc(r.heure_depart)} <span class="ar">→ ${esc(r.heure_arrivee)}</span></div><div class="ts">${esc(city(r.origine))} → ${esc(city(r.destination))} · train ${esc(r.train_no)}</div><button class="pill p" style="margin-top:8px" type="button" data-bk="${esc(JSON.stringify(pick(r)))}">${I('tik')}Réserver ce train</button></div>`;
-  openSheet(`<div class="shd"><h2>${esc(city(c.r1.origine))} → ${esc(city(c.r2.destination))}</h2><button class="x" data-close aria-label="Fermer">${I('x')}</button></div><div class="sb">
-   <div class="big">${esc(c.r1.heure_depart)} → ${esc(c.r2.heure_arrivee)}</div><div style="color:var(--mut);margin-top:4px">${esc(dayLabel(c.r1.date))} · ${fdur(c.tot)} · 2 réservations à 0 €</div>
-   ${leg(c.r1)}<div class="waitb">${c.same?'Reste dans le même train':'Correspondance à '+esc(city(c.r1.destination))+' · '+fdur(c.w)}</div>${leg(c.r2)}
-   <p class="note">Chaque morceau se réserve séparément. ${/intramuros/i.test(c.r1.destination)?'Attention : la correspondance peut demander de changer de gare dans la ville.':''}</p></div>`)}
 const phrase=r=>`${city(r.origine)} ${city(r.destination)} le ${pd(r.date).toLocaleDateString('fr-FR',{day:'numeric',month:'long'})} à ${r.heure_depart.replace(':','h')}`;
 const bookUrl=r=>'https://www.sncf-connect.com/app/home/search?userInput='+encodeURIComponent(phrase(r));
 function book(r){const t=(r.train_no||'').split(' / ')[0];window.open(bookUrl(r),'_blank','noopener');toast(`SNCF Connect s'ouvre sur ton trajet. Cherche le train de ${r.heure_depart.replace(':','h')}${t?' (n° '+t+')':''} à 0 €.`)}
@@ -585,27 +621,29 @@ const dark=()=>matchMedia('(prefers-color-scheme: dark)').matches;
 const mobile=()=>innerWidth<=820;
 /* arc doux entre deux points */
 function arc(a,b){const[x1,y1]=a,[x2,y2]=b,mx=(x1+x2)/2,my=(y1+y2)/2,dx=x2-x1,dy=y2-y1,k=.18;const cx=mx-dy*k,cy=my+dx*k;const p=[];for(let i=0;i<=24;i++){const t=i/24,u=1-t;p.push([u*u*x1+2*u*t*cx+t*t*x2,u*u*y1+2*u*t*cy+t*t*y2])}return p}
-function mapTop(){const o=S.o;const sel=S.day==='we'?'all':(!o&&S.day==='all'?TODAY:S.day);
+let MAPTO=false;const mapTo=()=>!S.o&&(!!S.d||MAPTO);
+function mapTop(){const to=mapTo(),o=to?S.d:S.o;const sel=S.day==='we'?'all':(!o&&S.day==='all'?TODAY:S.day);
   const chips=[...(o?[['all','30 jours']]:[]),[TODAY,"Aujourd'hui"],[addD(TODAY,1),'Demain'],...DATES.slice(2,21).map(d=>[d.date,fD(d.date,{weekday:'short',day:'numeric'})])];
   const tl={all:'Toute la journée',am:'Matin',pm:'Aprèm',eve:'Soir'};
-  $('#mtop').innerHTML=`<div class="msrch"><button type="button" class="mfl" id="mo"><span class="mdot"></span><span><span class="lb">Départ</span><span class="vl${o?'':' ph'}">${o?esc(pretty(o)):"D'où pars-tu ?"}</span></span></button>${o?`<button type="button" class="mb" id="mx" aria-label="Toutes les gares">${I('x')}</button>`:''}<button type="button" class="mb ac" id="mnear" aria-label="Autour de moi" title="Autour de moi">${I('pin')}</button></div>
+  $('#mtop').innerHTML=`<div class="msrch"><button type="button" class="mmode" id="mmode" aria-label="Changer de sens" title="Depuis une gare / vers une gare"><span class="${to?'':'on'}">Depuis</span><span class="${to?'on':''}">Vers</span></button><button type="button" class="mfl" id="mo"><span class="mdot${to?' to':''}"></span><span><span class="lb">${to?'Arrivée':'Départ'}</span><span class="vl${o?'':' ph'}">${o?esc(pretty(o)):to?'Où veux-tu aller ?':"D'où pars-tu ?"}</span></span></button>${o?`<button type="button" class="mb" id="mx" aria-label="Toutes les gares">${I('x')}</button>`:''}<button type="button" class="mb ac" id="mnear" aria-label="Autour de moi" title="Autour de moi">${I('pin')}</button></div>
    <div class="mchips" id="mdays" role="group" aria-label="Quand">${chips.map(([v,l])=>`<button type="button" class="chip${sel===v?' on':''}" data-md="${v}">${esc(l)}</button>`).join('')}<button type="button" class="chip tod${S.t!=='all'?' on':''}" id="mtod">${I('clock')}${tl[S.t]||tl.all}</button></div>`;
-  $('#mo').onclick=()=>pickStation('o');if($('#mx'))$('#mx').onclick=()=>go({o:null,d:null},true);
-  $('#mnear').onclick=async()=>{const g=await nearest();if(g){pushRecent(g);go({o:g,d:null},true)}};
+  $('#mo').onclick=()=>pickStation(to?'d':'o');if($('#mx'))$('#mx').onclick=()=>go({o:null,d:null},true);
+  $('#mmode').onclick=()=>{MAPTO=!to;go(to?{o:S.d||null,d:null}:{o:null,d:S.o||null},true)};
+  $('#mnear').onclick=async()=>{const g=await nearest();if(g){pushRecent(g);go(to?{d:g,o:null}:{o:g,d:null},true)}};
   $('#mdays').onclick=e=>{const c=e.target.closest('[data-md]');if(c)go({day:c.dataset.md})};
   $('#mtod').onclick=()=>{const k=['all','am','pm','eve'];go({t:k[(k.indexOf(S.t)+1)%4]})};
   requestAnimationFrame(()=>{const c=$('#mdays .chip.on');if(c&&!mapTop.done){c.scrollIntoView({block:'nearest',inline:'center'});mapTop.done=1}})}
-async function drawMap(){const tok=++MAPTOK;const o=S.o,date=isDate(S.day)?S.day:(o?null:TODAY);const mp=$('#mpanel');
+async function drawMap(){const tok=++MAPTOK;if(S.o)MAPTO=false;else if(S.d)MAPTO=true;const to=mapTo(),o=to?S.d:S.o,F=to?'destination':'origine',X=to?'origine':'destination',date=isDate(S.day)?S.day:(o?null:TODAY);const mp=$('#mpanel');
   mapTop();mp.innerHTML=`<div class="mph"><div class="grab"></div><div class="mpt"><span class="skt"></span></div></div><div class="mpl">${'<div class="sk"></div>'.repeat(4)}</div>`;
   try{await loadLeaflet();await coords();if(!RAW.length)await loadStations()}catch(e){mp.innerHTML=fail(e);return}
   if(!MAP){MAP=L.map('map',{zoomControl:false,zoomAnimation:true,zoomSnap:.25,attributionControl:false,worldCopyJump:false});L.control.zoom({position:'bottomright'}).addTo(MAP);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:13,className:dark()?'tiles-dark':''}).addTo(MAP);LAYER=L.layerGroup().addTo(MAP);MAP.on('zoomend moveend',relabel);
     let w=0;new ResizeObserver(()=>{const nw=$('#map').clientWidth+'x'+$('#map').clientHeight;if(nw===w)return;w=nw;MAP.invalidateSize(false);MAPFIT&&MAPFIT()}).observe($('#map'))}
   let G;const when=date?dayLabel(date):'sur 30 jours';
-  try{if(o){let rows=await exp({where:`origine=${sq(o)}`,refine:[OUI,date&&'date:'+date],select:'date,train_no,origine,destination,heure_depart,heure_arrivee,od_happy_card'});
-      rows=rows.filter(r=>notPast(r)&&todOk(r));const g=new Map();for(const r of rows){if(!g.has(r.destination))g.set(r.destination,[]);g.get(r.destination).push(r)}
+  try{if(o){let rows=await exp({where:`${F}=${sq(o)}`,refine:[OUI,date&&'date:'+date],select:'date,train_no,origine,destination,heure_depart,heure_arrivee,od_happy_card'});
+      rows=rows.filter(r=>notPast(r)&&todOk(r));const g=new Map();for(const r of rows){if(!g.has(r[X]))g.set(r[X],[]);g.get(r[X]).push(r)}
       G=[...g].map(([k,l])=>{l.sort((a,b)=>a.date.localeCompare(b.date)||mn(a.heure_depart)-mn(b.heure_depart));return{k,n:l.length,first:l[0],d:Math.min(...l.map(r=>dur(r.heure_depart,r.heure_arrivee)))}})}
-    else{const res=await rec({select:'origine,count(*) as n',refine:[OUI,'date:'+date],group_by:'origine',limit:-1});G=res.results.map(r=>({k:r.origine,n:r.n}))}}
+    else{const res=await rec({select:F+',count(*) as n',refine:[OUI,'date:'+date],group_by:F,limit:-1});G=res.results.map(r=>({k:r[F],n:r.n}))}}
   catch(e){if(tok===MAPTOK)mp.innerHTML=fail(e);return}
   if(tok!==MAPTOK||S.tab!=='map')return;
   G=G.filter(x=>x.k!==o).sort((a,b)=>b.n-a.n);const tot=G.reduce((s,x)=>s+x.n,0);
@@ -613,23 +651,23 @@ async function drawMap(){const tok=++MAPTOK;const o=S.o,date=isDate(S.day)?S.day
   G.forEach((x,i)=>{const c=COORDS.get(x.k);if(!c)return;pts.push(c);const s=Math.round(10+16*Math.sqrt(x.n/max));
     if(oc)L.polyline(arc(oc,c),{color:'#2433ff',weight:1+2.5*x.n/max,opacity:.28,interactive:false,className:'arcl'}).addTo(LAYER);
     const m=L.marker(c,{icon:L.divIcon({className:'',iconSize:[0,0],html:`<div class="mk" style="--s:${s}px;--d:${Math.min(i,40)*12}ms"><i>${s>=20?x.n:''}</i><span>${esc(city(x.k))}</span></div>`}),zIndexOffset:G.length-i,riseOnHover:true,keyboard:true,title:city(x.k)+' · '+x.n+' trains'}).addTo(LAYER);
-    m.on('click',()=>o?destSheet(o,x.k):(pushRecent(x.k),go({o:x.k,d:null},true)));m._w=city(x.k).length*7.4+18;m._s=s;MKS.set(x.k,m)});
+    m.on('click',()=>o?(to?destSheet(x.k,o):destSheet(o,x.k)):(pushRecent(x.k),go(to?{d:x.k,o:null}:{o:x.k,d:null},true)));m._w=city(x.k).length*7.4+18;m._s=s;MKS.set(x.k,m)});
   if(oc){pts.push(oc);L.marker(oc,{icon:L.divIcon({className:'',iconSize:[0,0],html:`<div class="mko"><i></i><span>${esc(city(o))}</span></div>`}),zIndexOffset:9999,interactive:false}).addTo(LAYER)}
   const tl={am:' · le matin',pm:" · l'aprèm",eve:' · le soir'}[S.t]||'';
-  mp.innerHTML=`<div class="mph" id="mph"><div class="grab"></div><div class="mpt"><div><h2>${o?(G.length?`${G.length} destination${G.length>1?'s':''} à 0 €`:'Aucune destination'):'Choisis ta gare de départ'}</h2>
-     <p>${o?`Depuis ${esc(city(o))} · ${esc(when)}${tl} · ${tot.toLocaleString('fr-FR')} trains`:`${G.length} gares ont des places à 0 € ${esc(when)}${tl}`}</p></div>${o?`<button type="button" class="mb" data-share aria-label="Partager">${I('share')}</button>`:''}</div></div>
+  mp.innerHTML=`<div class="mph" id="mph"><div class="grab"></div><div class="mpt"><div><h2>${o?(G.length?`${G.length} ${to?'gare'+(G.length>1?'s':'')+' de départ':'destination'+(G.length>1?'s':'')} à 0 €`:(to?'Aucune gare de départ':'Aucune destination')):(to?'Choisis ta destination':'Choisis ta gare de départ')}</h2>
+     <p>${o?`${to?'Vers':'Depuis'} ${esc(city(o))} · ${esc(when)}${tl} · ${tot.toLocaleString('fr-FR')} trains`:`${G.length} gares ${to?'reçoivent':'ont'} des places à 0 € ${esc(when)}${tl}`}</p></div>${o?`<button type="button" class="mb" data-share aria-label="Partager">${I('share')}</button>`:''}</div></div>
    <div class="mpl" id="mpl">${G.length?G.map(x=>{const sub=o?`${date?x.first.heure_depart:fD(x.first.date,{weekday:'short',day:'numeric'})+' · '+x.first.heure_depart} · dès ${fdur(x.d)}`:`${x.n} train${x.n>1?'s':''} à 0 € ${date===TODAY?"aujourd'hui":esc(when)}`;
       return `<button type="button" class="row" data-mk="${esc(x.k)}"><span class="rc"><div class="rt">${esc(o?city(x.k):pretty(x.k))}</div><div class="rs">${sub}</div></span>${o?`<span class="rn">${x.n}</span>`:''}<span class="chev">${I('chev')}</span></button>`}).join('')
      :`<div class="empty" style="box-shadow:none">Rien à 0 € ${esc(when)}${tl}. Essaie un autre jour.</div>`}
      <p class="mfoot">Carte © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · Données SNCF Voyageurs (ODbL), mises à jour chaque matin. MAX+ est indépendant de SNCF.</p></div>`;
   $('#mph').onclick=e=>{if(e.target.closest('[data-share]')||!mobile())return;mp.classList.toggle('big')};
-  $('#mpl').onclick=e=>{const r=e.target.closest('[data-mk]');if(!r)return;const k=r.dataset.mk;if(o){mp.classList.remove('big');const m=MKS.get(k);if(m)MAP.panTo(m.getLatLng(),{animate:true});destSheet(o,k)}else{pushRecent(k);go({o:k,d:null},true)}};
+  $('#mpl').onclick=e=>{const r=e.target.closest('[data-mk]');if(!r)return;const k=r.dataset.mk;if(o){mp.classList.remove('big');const m=MKS.get(k);if(m)MAP.panTo(m.getLatLng(),{animate:true});to?destSheet(k,o):destSheet(o,k)}else{pushRecent(k);go(to?{d:k,o:null}:{o:k,d:null},true)}};
   $('#mpl').onmouseover=e=>{const r=e.target.closest('[data-mk]');$$('.mk.hl').forEach(x=>x.classList.remove('hl'));const m=r&&MKS.get(r.dataset.mk);if(m){m.getElement()?.querySelector('.mk')?.classList.add('hl');m.setZIndexOffset(1e4)}};
   MAPFIT=()=>{MAP.invalidateSize(false);const mt=$('#mtop').offsetHeight+24,mob=mobile();const b=o&&pts.length>1?L.latLngBounds(pts):L.latLngBounds([[42.4,-4.6],[51,8.2]]);
     MAP.fitBounds(b,{paddingTopLeft:mob?[24,mt]:[$('#mpanel').offsetWidth+44,40],paddingBottomRight:mob?[24,$('#mpanel').offsetHeight+16]:[60,40],maxZoom:8,animate:false})};
   MAPFIT();setTimeout(MAPFIT,250);relabel()}
 /* étiquettes de villes sans chevauchement, par ordre d'importance */
-function relabel(){if(!MAP)return;const box=[];const oc=S.o&&COORDS.get(S.o);if(oc){const p=MAP.latLngToContainerPoint(oc);box.push([p.x-50,p.y-50,p.x+50,p.y+14])}
+function relabel(){if(!MAP)return;const box=[];const st=mapTo()?S.d:S.o,oc=st&&COORDS.get(st);if(oc){const p=MAP.latLngToContainerPoint(oc);box.push([p.x-50,p.y-50,p.x+50,p.y+14])}
   const cap=mobile()?10:18;let n=0;
   for(const m of MKS.values()){const el=m.getElement()?.querySelector('.mk');if(!el)continue;const p=MAP.latLngToContainerPoint(m.getLatLng());const r=[p.x+m._s/2+4,p.y-12,p.x+m._s/2+6+m._w,p.y+12];
     const ok=n<cap&&!box.some(b=>r[0]<b[2]&&r[2]>b[0]&&r[1]<b[3]&&r[3]>b[1]);el.classList.toggle('lab',ok);if(ok){box.push(r);n++}
