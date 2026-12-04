@@ -599,7 +599,7 @@ async function drawMap(){const tok=++MAPTOK;const o=S.o,date=isDate(S.day)?S.day
   mapTop();mp.innerHTML=`<div class="mph"><div class="grab"></div><div class="mpt"><span class="skt"></span></div></div><div class="mpl">${'<div class="sk"></div>'.repeat(4)}</div>`;
   try{await loadLeaflet();await coords();if(!RAW.length)await loadStations()}catch(e){mp.innerHTML=fail(e);return}
   if(!MAP){MAP=L.map('map',{zoomControl:false,zoomAnimation:true,zoomSnap:.25,attributionControl:false,worldCopyJump:false});L.control.zoom({position:'bottomright'}).addTo(MAP);
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:13,className:dark()?'tiles-dark':''}).addTo(MAP);LAYER=L.layerGroup().addTo(MAP);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:13,className:dark()?'tiles-dark':''}).addTo(MAP);LAYER=L.layerGroup().addTo(MAP);MAP.on('zoomend moveend',relabel);
     let w=0;new ResizeObserver(()=>{const nw=$('#map').clientWidth+'x'+$('#map').clientHeight;if(nw===w)return;w=nw;MAP.invalidateSize(false);MAPFIT&&MAPFIT()}).observe($('#map'))}
   let G;const when=date?dayLabel(date):'sur 30 jours';
   try{if(o){let rows=await exp({where:`origine=${sq(o)}`,refine:[OUI,date&&'date:'+date],select:'date,train_no,origine,destination,heure_depart,heure_arrivee,od_happy_card'});
@@ -612,9 +612,8 @@ async function drawMap(){const tok=++MAPTOK;const o=S.o,date=isDate(S.day)?S.day
   LAYER.clearLayers();MKS.clear();const pts=[];const max=Math.max(1,...G.map(x=>x.n));const oc=o&&COORDS.get(o);
   G.forEach((x,i)=>{const c=COORDS.get(x.k);if(!c)return;pts.push(c);const s=Math.round(10+16*Math.sqrt(x.n/max));
     if(oc)L.polyline(arc(oc,c),{color:'#2433ff',weight:1+2.5*x.n/max,opacity:.28,interactive:false,className:'arcl'}).addTo(LAYER);
-    const lab=i<(mobile()?7:12);
-    const m=L.marker(c,{icon:L.divIcon({className:'',iconSize:[0,0],html:`<div class="mk${lab?' lab':''}" style="--s:${s}px;--d:${Math.min(i,40)*12}ms"><i>${s>=20?x.n:''}</i><span>${esc(city(x.k))}</span></div>`}),zIndexOffset:G.length-i,riseOnHover:true,keyboard:true,title:city(x.k)+' · '+x.n+' trains'}).addTo(LAYER);
-    m.on('click',()=>o?destSheet(o,x.k):(pushRecent(x.k),go({o:x.k,d:null},true)));MKS.set(x.k,m)});
+    const m=L.marker(c,{icon:L.divIcon({className:'',iconSize:[0,0],html:`<div class="mk" style="--s:${s}px;--d:${Math.min(i,40)*12}ms"><i>${s>=20?x.n:''}</i><span>${esc(city(x.k))}</span></div>`}),zIndexOffset:G.length-i,riseOnHover:true,keyboard:true,title:city(x.k)+' · '+x.n+' trains'}).addTo(LAYER);
+    m.on('click',()=>o?destSheet(o,x.k):(pushRecent(x.k),go({o:x.k,d:null},true)));m._w=city(x.k).length*7.4+18;m._s=s;MKS.set(x.k,m)});
   if(oc){pts.push(oc);L.marker(oc,{icon:L.divIcon({className:'',iconSize:[0,0],html:`<div class="mko"><i></i><span>${esc(city(o))}</span></div>`}),zIndexOffset:9999,interactive:false}).addTo(LAYER)}
   const tl={am:' · le matin',pm:" · l'aprèm",eve:' · le soir'}[S.t]||'';
   mp.innerHTML=`<div class="mph" id="mph"><div class="grab"></div><div class="mpt"><div><h2>${o?(G.length?`${G.length} destination${G.length>1?'s':''} à 0 €`:'Aucune destination'):'Choisis ta gare de départ'}</h2>
@@ -628,7 +627,13 @@ async function drawMap(){const tok=++MAPTOK;const o=S.o,date=isDate(S.day)?S.day
   $('#mpl').onmouseover=e=>{const r=e.target.closest('[data-mk]');$$('.mk.hl').forEach(x=>x.classList.remove('hl'));const m=r&&MKS.get(r.dataset.mk);if(m){m.getElement()?.querySelector('.mk')?.classList.add('hl');m.setZIndexOffset(1e4)}};
   MAPFIT=()=>{MAP.invalidateSize(false);const mt=$('#mtop').offsetHeight+24,mob=mobile();const b=o&&pts.length>1?L.latLngBounds(pts):L.latLngBounds([[42.4,-4.6],[51,8.2]]);
     MAP.fitBounds(b,{paddingTopLeft:mob?[24,mt]:[$('#mpanel').offsetWidth+44,40],paddingBottomRight:mob?[24,$('#mpanel').offsetHeight+16]:[60,40],maxZoom:8,animate:false})};
-  MAPFIT();setTimeout(MAPFIT,250)}
+  MAPFIT();setTimeout(MAPFIT,250);relabel()}
+/* étiquettes de villes sans chevauchement, par ordre d'importance */
+function relabel(){if(!MAP)return;const box=[];const oc=S.o&&COORDS.get(S.o);if(oc){const p=MAP.latLngToContainerPoint(oc);box.push([p.x-50,p.y-50,p.x+50,p.y+14])}
+  const cap=mobile()?10:18;let n=0;
+  for(const m of MKS.values()){const el=m.getElement()?.querySelector('.mk');if(!el)continue;const p=MAP.latLngToContainerPoint(m.getLatLng());const r=[p.x+m._s/2+4,p.y-12,p.x+m._s/2+6+m._w,p.y+12];
+    const ok=n<cap&&!box.some(b=>r[0]<b[2]&&r[2]>b[0]&&r[1]<b[3]&&r[3]>b[1]);el.classList.toggle('lab',ok);if(ok){box.push(r);n++}
+    box.push([p.x-m._s/2,p.y-m._s/2,p.x+m._s/2,p.y+m._s/2])}}
 async function destSheet(a,b){const my=++DSTOK;const date=isDate(S.day)?S.day:null;const fl=follows().some(f=>f.a===a&&f.b===b);
   openSheet(`<div class="shd"><h2>${esc(city(a))} → ${esc(city(b))}</h2><button class="x" data-close aria-label="Fermer">${I('x')}</button></div><div class="sb">
    <div class="dsa"><button class="pill p" type="button" id="dsr">${I('cal')}Calendrier du trajet</button><button class="pill${fl?' on':''}" type="button" id="dsf">${I('bell')}${fl?'Suivi':'Suivre'}</button><button class="pill" type="button" id="dsg">${I('train')}Partir de ${esc(city(b))}</button></div><div id="ds">${skel(4)}</div></div>`);
