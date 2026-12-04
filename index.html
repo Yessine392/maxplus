@@ -586,7 +586,7 @@ async function drawRoute(el,tok){
   requestAnimationFrame(()=>{const c=$('#cal .cd.on');if(c)c.scrollIntoView({block:'nearest',inline:'center'})});
   const dl=$('#dl');const all=(by.get(sel)||[]).slice().sort((x,y)=>mn(x.heure_depart)-mn(y.heure_depart));const ok=all.filter(r=>r.od_happy_card==='OUI'&&notPast(r)),full=all.filter(r=>r.od_happy_card!=='OUI');
   pushSearch(a,b);let h=`<div class="sub">${S.r?'Aller · ':''}${esc(dayLabel(sel).replace(/^./,c=>c.toUpperCase()))}${S.h?' · dès '+esc(S.h.replace(':00','h'))+` <button type="button" class="lnk" data-hx="1">toute la journée</button>`:''}</div>`;
-  if(ok.length)h+=`<div class="list">${ok.map(r=>trainBtn(r)).join('')}</div>`;
+  const odx=GROUPS.has(a)||GROUPS.has(b)||/intramuros/i.test(a+b);if(ok.length)h+=`<div class="list">${ok.map(r=>trainBtn(r,{od:odx})).join('')}</div>`;
   else h+=`<div class="empty" style="padding:20px">Aucun train direct à 0 € ${esc(dayLabel(sel))}.${total?' Les jours en bleu en ont.':''}</div>`;
   if(full.length)h+=`<details style="margin-top:10px"><summary class="pill" style="list-style:none;display:inline-flex">${full.length} train${full.length>1?'s':''} complet${full.length>1?'s':''} en MAX</summary><div class="list" style="margin-top:8px">${full.map(r=>trainBtn(r)).join('')}</div></details>`;
   h+=`<div id="cmb"></div><div id="ret"></div>`;dl.innerHTML=h;if(S.r)retSection(a,b,S.r,$('#ret'));else $('#ret').innerHTML=`<button class="pill" style="margin-top:14px" type="button" id="addr">${I('cal')}Ajouter un retour</button>`,$('#addr').onclick=()=>calSheet(null,v=>go({r:v}),{o:b,d:a},'Date du retour',false);
@@ -729,7 +729,7 @@ function searchSheet(init,where){FQ=FQ&&init==null?FQ:{o:S.o,d:S.d,j:isDate(S.da
    </div>
    <div class="sfr">
     <button type="button" class="sfb" data-sf="j">${I('cal')}<span><span class="lb">Aller</span><span class="vl${F.j?'':' ph'}">${F.j?esc(fD(F.j,{weekday:'short',day:'numeric',month:'short'})):'Date'}</span></span></button>
-    <label class="sfb">${I('clock')}<span><span class="lb">Partir après</span><select id="sfh">${hours.map(v=>`<option value="${v}"${(F.h||'')===v?' selected':''}>${v?v.replace(':00','h'):'Toute la journée'}</option>`).join('')}</select></span></label>
+    <label class="sfb">${I('clock')}<span><span class="lb">Partir après</span><select id="sfh">${hours.map(v=>`<option value="${v}"${(F.h||'')===v?' selected':''}>${v?v.replace(':00','h'):'Peu importe'}</option>`).join('')}</select></span></label>
    </div>
    ${F.rt?`<div class="sfr"><button type="button" class="sfb" data-sf="r">${I('cal')}<span><span class="lb">Retour</span><span class="vl${F.r?'':' ph'}">${F.r?esc(fD(F.r,{weekday:'short',day:'numeric',month:'short'})):'Date du retour'}</span></span></button></div>`:''}
    <button class="bt p" type="button" id="sgo"${F.o&&F.d?'':' disabled'}>${I('search')}Rechercher les trains à 0 €</button>
@@ -755,7 +755,7 @@ function searchSheet(init,where){FQ=FQ&&init==null?FQ:{o:S.o,d:S.d,j:isDate(S.da
 async function retSection(a,b,date,el){if(!el)return;el.innerHTML=`<div class="sub">Retour · ${esc(dayLabel(date))}</div>`+skel(2);
   let rows;try{rows=await exp({where:`${wq('origine',b)} and ${wq('destination',a)}`,select:'date,train_no,origine,destination,heure_depart,heure_arrivee,od_happy_card'})}catch(e){el.innerHTML=fail(e);return}
   const l=rows.filter(r=>r.date===date&&r.od_happy_card==='OUI'&&notPast(r)).sort((x,y)=>mn(x.heure_depart)-mn(y.heure_depart));
-  el.innerHTML=`<div class="sub">Retour ${esc(city(b))} → ${esc(city(a))} · ${esc(dayLabel(date))}${l.length?' · '+l.length+' train'+(l.length>1?'s':''):''}</div>`+(l.length?`<div class="list">${l.map(r=>trainBtn(r)).join('')}</div>`:`<div class="empty" style="padding:20px">Pas de retour direct à 0 € ${esc(dayLabel(date))}.</div>`)}
+  el.innerHTML=`<div class="sub">Retour ${esc(city(b))} → ${esc(city(a))} · ${esc(dayLabel(date))}${l.length?' · '+l.length+' train'+(l.length>1?'s':''):''}</div>`+(l.length?`<div class="list">${l.map(r=>trainBtn(r,{od:GROUPS.has(a)||GROUPS.has(b)})).join('')}</div>`:`<div class="empty" style="padding:20px">Pas de retour direct à 0 € ${esc(dayLabel(date))}.</div>`)}
 const hChip=()=>S.h?`<button type="button" class="chip on hx" data-hx="1">${I('clock')}Dès ${esc(S.h.replace(':00','h'))} ${I('x')}</button>`:'';
 document.addEventListener('click',e=>{if(e.target.closest('[data-hx]'))go({h:null});const rso=e.target.closest('[data-rso]');if(rso)go({tab:'explore',o:rso.dataset.rso,d:rso.dataset.rsd},true);
   if(e.target.closest('[data-srch]')){searchSheet({},S.tab)}
@@ -890,7 +890,7 @@ async function destSheet(a,b){const my=++DSTOK;const date=isDate(S.day)?S.day:nu
   rows=rows.filter(r=>r.od_happy_card==='OUI'&&notPast(r)&&todOk(r)&&(!date||r.date===date)).sort((x,y)=>x.date.localeCompare(y.date)||mn(x.heure_depart)-mn(y.heure_depart));
   const by=new Map();for(const r of rows){if(!by.has(r.date))by.set(r.date,[]);by.get(r.date).push(r)}
   const days=[...by].slice(0,date?1:5);
-  $('#ds').innerHTML=days.length?days.map(([d,l])=>`<div class="sub">${esc(dayLabel(d).replace(/^./,c=>c.toUpperCase()))} · ${l.length} train${l.length>1?'s':''}</div><div class="list">${l.map(r=>trainBtn(r)).join('')}</div>`).join('')+(by.size>days.length?`<button class="pill" style="margin-top:14px" type="button" id="dsm">+ ${by.size-days.length} autres jours</button>`:'')
+  $('#ds').innerHTML=days.length?days.map(([d,l])=>`<div class="sub">${esc(dayLabel(d).replace(/^./,c=>c.toUpperCase()))} · ${l.length} train${l.length>1?'s':''}</div><div class="list">${l.map(r=>trainBtn(r,{od:GROUPS.has(a)||GROUPS.has(b)})).join('')}</div>`).join('')+(by.size>days.length?`<button class="pill" style="margin-top:14px" type="button" id="dsm">+ ${by.size-days.length} autres jours</button>`:'')
     :`<div class="empty" style="box-shadow:none">Pas de train direct à 0 € ${date?esc(dayLabel(date)):'pour le moment'}${S.h?' après '+esc(S.h.replace(':00','h')):''}.</div>`;
   $('#ds').insertAdjacentHTML('beforeend','<div id="dsc"></div><div id="dsret"></div>');
   if(date){if(!days.length)combos(a,b,date,TOK,$('#dsc'));else{$('#dsc').innerHTML=`<button class="pill" style="margin-top:14px" type="button" id="dscb">${I('train')}Découper le trajet</button>`;$('#dscb').onclick=()=>combos(a,b,date,TOK,$('#dsc'))}}
