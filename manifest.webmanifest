@@ -3,7 +3,7 @@
   "short_name": "MAX+",
   "description": "Toutes les places MAX JEUNE et MAX SENIOR à 0 € des 30 prochains jours.",
   "lang": "fr",
-  "start_url": "/#maintenant",
+  "start_url": "/#map",
   "scope": "/",
   "display": "standalone",
   "background_color": "#ffffff",
@@ -14,8 +14,8 @@
     { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
-    { "name": "Depuis une gare", "url": "/#depuis" },
-    { "name": "Week-end", "url": "/#weekend" },
-    { "name": "Mes alertes", "url": "/#alertes" }
+    { "name": "Carte", "url": "/#map" },
+    { "name": "Explorer", "url": "/#explore" },
+    { "name": "Suivis", "url": "/#suivis" }
   ]
 }
