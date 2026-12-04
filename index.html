@@ -609,7 +609,7 @@ async function combos(a,b,date,tok,el){
   rows=rows.filter(r=>mn(r.heure_arrivee)>=mn(r.heure_depart));
   const A=[...(DCP.alt?near(a,35):[]),...mem(a).map(k=>({k,d:0}))],B=[...(DCP.alt?near(b,45):[]),...mem(b).map(k=>({k,d:0}))];const Bm=new Map(B.map(x=>[x.k,x.d])),Am=new Map(A.map(x=>[x.k,x.d]));
   const by=new Map();for(const r of rows){if(!by.has(r.origine))by.set(r.origine,[]);by.get(r.origine).push(r)}
-  const t0=Math.max(DCP.after?mn(DCP.after):0,date===TODAY?nowMin():0);const res=[];let ops=0;
+  const t0=Math.max(DCP.after?mn(DCP.after):0,S.h?mn(S.h):0,date===TODAY?nowMin():0);const res=[];let ops=0;
   const dfs=(path,seen)=>{if(++ops>4e5)return;const last=path[path.length-1];
     if(Bm.has(last.destination)){res.push(path.slice());return}
     if(path.length>=DCP.legs)return;const arr=mn(last.heure_arrivee),need=minW(last.destination);
@@ -709,6 +709,7 @@ async function calSheet(cur,cb,ctx={},title='Choisis une date',allowAll=true){
    ${months.map(grid).join('')}</div>`,true);
   $('#sheet').addEventListener('click',e=>{const b=e.target.closest('[data-cc]');if(!b)return;const v=b.dataset.cc;closeSheet();setTimeout(()=>cb(v),ctx.chain?300:0)});
   let cnt=new Map();try{if(ctx.o||ctx.d){const w=[ctx.o&&wq('origine',ctx.o),ctx.d&&wq('destination',ctx.d)].filter(Boolean).join(' and ');const r=await rec({select:'date,count(*) as n',where:w,refine:[OUI],group_by:'date',limit:-1});for(const x of r.results)cnt.set(x.date.slice(0,10),x.n)}else for(const d of DATES)if(d.oui!=null)cnt.set(d.date,d.oui)}catch(e){return}
+  if(ctx.o&&ctx.d&&!cnt.size&&$('#caln'))$('#caln').textContent='Aucun train direct à 0 € sur ce trajet pour le moment. Choisis quand même une date : MAX+ te proposera des trajets découpés.';
   const mx=Math.max(1,...cnt.values());
   $$('[data-cn]').forEach(s=>{const n=cnt.get(s.dataset.cn)||0;const b=s.parentElement;s.textContent=n?(n>999?Math.round(n/100)/10+'k':n):'–';b.dataset.lv=n?Math.min(4,1+Math.floor(3.99*n/mx)):0})}
 
@@ -881,7 +882,7 @@ function relabel(){if(!MAP)return;const box=[];const st=mapTo()?S.d:S.o,oc=st&&C
     box.push([p.x-m._s/2,p.y-m._s/2,p.x+m._s/2,p.y+m._s/2])}}
 async function destSheet(a,b){const my=++DSTOK;const date=isDate(S.day)?S.day:null;pushSearch(a,b);const fl=follows().some(f=>f.a===a&&f.b===b);
   openSheet(`<div class="shd"><h2>${esc(city(a))} → ${esc(city(b))}</h2><button class="x" data-close aria-label="Fermer">${I('x')}</button></div><div class="sb">
-   <div class="dsa"><button class="pill p" type="button" id="dsr">${I('cal')}Calendrier du trajet</button><button class="pill${fl?' on':''}" type="button" id="dsf">${I('bell')}${fl?'Suivi':'Suivre'}</button><button class="pill" type="button" id="dsg">${I('train')}Partir de ${esc(city(b))}</button></div>${date||S.h?`<p class="dsi">${date?esc(dayLabel(date)):'30 prochains jours'}${S.h?' · dès '+esc(S.h.replace(':00','h')):''}</p>`:''}<div id="ds">${skel(4)}</div></div>`);
+   <div class="dsa"><button class="pill p" type="button" id="dsr">${I('cal')}Calendrier du trajet</button><button class="pill${fl?' on':''}" type="button" id="dsf">${I('bell')}${fl?'Suivi':'Suivre'}</button><button class="pill" type="button" id="dsg">${I('train')}Partir ${/^[AEIOUYÉÈÎH]/i.test(city(b))?'d’':'de '}${esc(city(b))}</button></div>${date||S.h?`<p class="dsi">${date?esc(dayLabel(date)):'30 prochains jours'}${S.h?' · dès '+esc(S.h.replace(':00','h')):''}</p>`:''}<div id="ds">${skel(4)}</div></div>`);
   $('#dsr').onclick=()=>{closeSheet();go({tab:'explore',o:a,d:b},true);scrollTo({top:0})};
   $('#dsf').onclick=()=>{toggleFollow(a,b);destSheet(a,b)};$('#dsg').onclick=()=>{closeSheet();pushRecent(b);go({o:b,d:null},true)};
   let rows;try{rows=await exp({where:`${wq('origine',a)} and ${wq('destination',b)}`,select:'date,train_no,origine,destination,heure_depart,heure_arrivee,od_happy_card'})}catch(e){if(my===DSTOK&&$('#ds'))$('#ds').innerHTML=fail(e);return}
