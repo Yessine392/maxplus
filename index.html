@@ -633,7 +633,7 @@ function mapTop(){const to=mapTo(),o=to?S.d:S.o;const sel=S.day==='we'?'all':(!o
   $('#mdays').onclick=e=>{const c=e.target.closest('[data-md]');if(c)go({day:c.dataset.md})};
   $('#mtod').onclick=()=>{const k=['all','am','pm','eve'];go({t:k[(k.indexOf(S.t)+1)%4]})};
   requestAnimationFrame(()=>{const c=$('#mdays .chip.on');if(c&&!mapTop.done){c.scrollIntoView({block:'nearest',inline:'center'});mapTop.done=1}})}
-async function drawMap(){const tok=++MAPTOK;if(S.o)MAPTO=false;else if(S.d)MAPTO=true;const to=mapTo(),o=to?S.d:S.o,F=to?'destination':'origine',X=to?'origine':'destination',date=isDate(S.day)?S.day:(o?null:TODAY);const mp=$('#mpanel');
+async function drawMap(){console.log('[MAX+] drawMap');const tok=++MAPTOK;if(S.o)MAPTO=false;else if(S.d)MAPTO=true;const to=mapTo(),o=to?S.d:S.o,F=to?'destination':'origine',X=to?'origine':'destination',date=isDate(S.day)?S.day:(o?null:TODAY);const mp=$('#mpanel');
   mapTop();mp.innerHTML=`<div class="mph"><div class="grab"></div><div class="mpt"><span class="skt"></span></div></div><div class="mpl">${'<div class="sk"></div>'.repeat(4)}</div>`;
   try{await loadLeaflet();await coords();if(!RAW.length)await loadStations()}catch(e){mp.innerHTML=fail(e);return}
   if(!MAP){MAP=L.map('map',{zoomControl:false,zoomAnimation:true,zoomSnap:.25,attributionControl:false,worldCopyJump:false});L.control.zoom({position:'bottomright'}).addTo(MAP);
@@ -665,7 +665,7 @@ async function drawMap(){const tok=++MAPTOK;if(S.o)MAPTO=false;else if(S.d)MAPTO
   $('#mpl').onmouseover=e=>{const r=e.target.closest('[data-mk]');$$('.mk.hl').forEach(x=>x.classList.remove('hl'));const m=r&&MKS.get(r.dataset.mk);if(m){m.getElement()?.querySelector('.mk')?.classList.add('hl');m.setZIndexOffset(1e4)}};
   MAPFIT=()=>{MAP.invalidateSize(false);const mt=$('#mtop').offsetHeight+24,mob=mobile();const b=o&&pts.length>1?L.latLngBounds(pts):L.latLngBounds([[42.4,-4.6],[51,8.2]]);
     MAP.fitBounds(b,{paddingTopLeft:mob?[24,mt]:[$('#mpanel').offsetWidth+44,40],paddingBottomRight:mob?[24,$('#mpanel').offsetHeight+16]:[60,40],maxZoom:8,animate:false})};
-  MAPFIT();setTimeout(MAPFIT,250);relabel()}
+  try{MAPFIT();relabel()}catch(e){console.error('[MAX+] map',e)}setTimeout(()=>{try{MAPFIT()}catch(e){console.error('[MAX+] map2',e)}},250)}
 /* étiquettes de villes sans chevauchement, par ordre d'importance */
 function relabel(){if(!MAP)return;const box=[];const st=mapTo()?S.d:S.o,oc=st&&COORDS.get(st);if(oc){const p=MAP.latLngToContainerPoint(oc);box.push([p.x-50,p.y-50,p.x+50,p.y+14])}
   const cap=mobile()?10:18;let n=0;
