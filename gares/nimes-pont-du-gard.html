@@ -45,7 +45,7 @@ footer{font-size:12.5px;color:var(--mut);margin-top:34px}
 <script>
 (async()=>{const st="NIMES PONT DU GARD";const q=new URLSearchParams({select:'destination,count(*) as n',where:'origine="'+st.replace(/"/g,'\\"')+'"',refine:'od_happy_card:OUI',group_by:'destination',order_by:'n desc',limit:'30'});
 const tc=s=>s.replace(/\s*\(intramuros\)/i,'').toLowerCase().replace(/(^|[\s\-'(])([a-zà-ÿ])/g,(m,a,b)=>a+b.toUpperCase()).replace(/\bTgv\b/g,'TGV');
-try{const j=await fetch('https://data.sncf.com/api/explore/v2.1/catalog/datasets/tgvmax/records?'+q).then(r=>r.json());const l=j.results.filter(x=>x.destination!==st);const tot=l.reduce((s,x)=>s+x.n,0);
+try{const j=await fetch('/d/tgvmax/records?'+q).then(r=>r.json());const l=j.results.filter(x=>x.destination!==st);const tot=l.reduce((s,x)=>s+x.n,0);
 document.getElementById('sub').textContent=l.length?tot.toLocaleString('fr-FR')+' trains à 0 € vers '+l.length+' destinations (top 30), données du jour.':"Aucune place MAX à 0 € pour le moment.";
 document.getElementById('l').innerHTML=l.map(x=>'<a class="row" href="/#explore?'+new URLSearchParams({o:st,d:x.destination})+'"><b>'+tc(x.destination)+'</b><span class="n">'+x.n+'</span></a>').join('')}
 catch(e){document.getElementById('sub').textContent='Données momentanément indisponibles. Ouvre la carte pour réessayer.'}})();

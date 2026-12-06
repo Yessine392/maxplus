@@ -26,4 +26,23 @@ async function body(req) {
   if (typeof req.body === 'string') return JSON.parse(req.body || '{}');
   let s = ''; for await (const c of req) s += c; return JSON.parse(s || '{}');
 }
-module.exports = { redis, vapid, idOf, body, webpush };
+const HOSTS = /^(maxplus-psi\.vercel\.app|maxplus[a-z0-9-]*-yessine-s-projects\.vercel\.app|localhost(:\d+)?)$/;
+// Refuse les appels qui ne viennent pas de l'app elle-même (autres sites, scripts basiques).
+function sameSite(req) {
+  const sfs = req.headers['sec-fetch-site'];
+  if (sfs) return sfs === 'same-origin';
+  const ref = req.headers.origin || req.headers.referer || '';
+  try { return HOSTS.test(new URL(ref).host); } catch (e) { return false; }
+}
+const ipOf = req => String(req.headers['x-real-ip'] || req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'x';
+// Limite de débit partagée (Upstash) : max n appels par fenêtre de sec secondes et par IP.
+async function rateLimit(req, name, n, sec) {
+  const k = 'rl:' + name + ':' + idOf(ipOf(req));
+  const c = await redis('INCR', k);
+  if (c === 1) await redis('EXPIRE', k, sec);
+  return c > n;
+}
+// Seuls les vrais services de notification des navigateurs sont acceptés (évite d'utiliser le serveur comme relais).
+const PUSH_HOSTS = /(^|\.)(fcm\.googleapis\.com|android\.googleapis\.com|push\.services\.mozilla\.com|notify\.windows\.com|push\.apple\.com)$/;
+const validEndpoint = e => { try { const u = new URL(e); return u.protocol === 'https:' && PUSH_HOSTS.test(u.hostname); } catch (x) { return false; } };
+module.exports = { redis, vapid, idOf, body, webpush, sameSite, ipOf, rateLimit, validEndpoint };

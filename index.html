@@ -15,7 +15,6 @@
 <meta name="apple-mobile-web-app-title" content="MAX+">
 <meta property="og:title" content="MAX+ · trains TGV MAX à 0 €">
 <meta property="og:description" content="Où partir à 0 € avec MAX JEUNE ou MAX SENIOR dans les 30 prochains jours.">
-<link rel="preconnect" href="https://data.sncf.com" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
@@ -377,7 +376,7 @@ body.onmap .off{position:fixed;left:0;right:0}
 <script>
 {
 /* ---------- outils ---------- */
-const API='https://data.sncf.com/api/explore/v2.1/catalog/datasets/';
+const API=location.protocol==='file:'?'https://data.sncf.com/api/explore/v2.1/catalog/datasets/':'/d/';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS={get(k,d){try{const v=localStorage.getItem('maxplus.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('maxplus.'+k,JSON.stringify(v))}catch(e){}}};
@@ -531,7 +530,8 @@ addEventListener('scroll',()=>$('#top').classList.toggle('sc',scrollY>4),{passiv
 
 /* ---------- rendu ---------- */
 const skel=n=>`<div class="list">${'<div class="sk"></div>'.repeat(n)}</div>`;
-const fail=e=>`<div class="empty"><h2>Connexion impossible</h2>Les données SNCF ne répondent pas (${esc(e.message)}). Vérifie ta connexion puis réessaie.<br><button class="pill p" style="margin-top:14px" type="button" onclick="location.reload()">Réessayer</button></div>`;
+const fail=e=>`<div class="empty"><h2>Connexion impossible</h2>Les données SNCF ne répondent pas (${esc(e.message)}). Vérifie ta connexion puis réessaie.<br><button class="pill p" style="margin-top:14px" type="button" data-reload>Réessayer</button></div>`;
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-reload]'))location.reload()});
 function render(){drawSearch();if(S.tab==='map')return drawMap();if(S.tab==='suivis')return drawFollows();if(S.tab==='baro')return drawBaro();
   const el=$('#res');if(!RAW.length){el.innerHTML=skel(6);return}
   if(!S.o&&!S.d)return drawHello(el);

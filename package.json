@@ -4,5 +4,12 @@
   "description": "MAX+ : trains TGV MAX à 0 € + alertes push",
   "dependencies": {
     "web-push": "^3.6.7"
+  },
+  "scripts": {
+    "build": "node build.js"
+  },
+  "devDependencies": {
+    "javascript-obfuscator": "^4.2.2",
+    "html-minifier-terser": "^7.2.0"
   }
 }

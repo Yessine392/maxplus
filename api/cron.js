@@ -6,6 +6,8 @@ const tc = s => String(s).replace(/\s*\((intramuros|toutes gares)\)/i, '').toLow
 module.exports = async (req, res) => {
   if (process.env.CRON_SECRET && req.headers.authorization !== `Bearer ${process.env.CRON_SECRET}`) return res.status(401).end();
   try {
+    // Verrou : une seule vérification par jour, même si quelqu'un appelle l'URL à la main.
+    if (!(await redis('SET', 'cronlock', String(Date.now()), 'NX', 'EX', 72000))) return res.status(200).json({ ok: true, skipped: 'déjà fait aujourd’hui' });
     await vapid();
     const T = today(); const ids = (await redis('SMEMBERS', 'subs')) || [];
     const cache = new Map(); let sent = 0, gone = 0;
