@@ -362,7 +362,7 @@ body.onmap .off{position:fixed;left:0;right:0}
 <section class="view" id="v-baro"><div class="wrap" id="bar"></div></section>
 
 <section class="view" id="v-suivis"><div class="wrap" style="max-width:760px">
-  <div class="rh"><div><h1>Mes trajets suivis</h1><p>MAX+ vérifie les nouvelles places à chaque ouverture et toutes les 30 minutes.</p></div><div class="acts"><button class="pill" type="button" id="notif">Notifications</button></div></div>
+  <div class="rh"><div><h1>Mes trajets suivis</h1><p>Active les alertes : chaque matin, MAX+ vérifie tes trajets et t'envoie une notification s'il y a de nouvelles places à 0 €, même app fermée.</p></div><div class="acts"><button class="pill" type="button" id="notif">Notifications</button></div></div>
   <div id="fl"></div>
 </div></section>
 </main>
@@ -687,7 +687,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-train]');i
 
 /* ---------- suivis ---------- */
 const follows=()=>LS.get('follows',[]);
-function toggleFollow(a,b){const l=follows();const i=l.findIndex(f=>f.a===a&&f.b===b);if(i>=0){l.splice(i,1);LS.set('follows',l);toast('Trajet retiré des suivis');badge();return}
+function toggleFollow(a,b){setTimeout(()=>{if(LS.get('push',0))syncPush(false).catch(()=>{})},50);const l=follows();const i=l.findIndex(f=>f.a===a&&f.b===b);if(i>=0){l.splice(i,1);LS.set('follows',l);toast('Trajet retiré des suivis');badge();return}
   l.unshift({a,b,id:Date.now(),seen:null,n:null,fresh:0});LS.set('follows',l);toast('Trajet suivi : on te prévient des nouvelles places');checkFollows(true)}
 function badge(){const n=follows().reduce((s,f)=>s+(f.fresh||0),0);$$('[data-tab=suivis] .bd').forEach(b=>{b.hidden=!n;b.textContent=n})}
 async function checkFollows(quiet){const l=follows();if(!l.length){badge();return}let tot=0;
@@ -703,7 +703,20 @@ function drawFollows(){const l=follows(),el=$('#fl');
   el.querySelectorAll('[data-unf]').forEach(b=>b.onclick=()=>{LS.set('follows',follows().filter(f=>String(f.id)!==b.dataset.unf));drawFollows();badge()});
   el.querySelectorAll('[data-fo]').forEach(b=>b.addEventListener('click',()=>{const l2=follows();const f=l2.find(x=>x.a===b.dataset.fo&&x.b===b.dataset.v);if(f){f.fresh=0;LS.set('follows',l2);badge()}S.o=b.dataset.fo},true));
   $('#chk').onclick=()=>{const l2=follows();l2.forEach(f=>f.fresh=0);LS.set('follows',l2);checkFollows(false)}}
-$('#notif').onclick=async()=>{try{const p=await Notification.requestPermission();toast(p==='granted'?'Notifications activées':'Notifications refusées par le navigateur')}catch(e){toast('Notifications non disponibles ici')}};
+/* alertes push (serveur Vercel + Upstash, vérification chaque matin) */
+const b64u=s=>{const p='='.repeat((4-s.length%4)%4);const r=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from([...r].map(c=>c.charCodeAt(0)))};
+const pushOK=()=>'serviceWorker' in navigator&&'PushManager' in window&&location.protocol==='https:';
+async function pushSub(create){const reg=await navigator.serviceWorker.ready;let s=await reg.pushManager.getSubscription();
+  if(!s&&create){const k=await fetch('/api/vapid').then(r=>r.json());if(!k.publicKey)throw new Error(k.error||'serveur indisponible');s=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(k.publicKey)})}return s}
+async function syncPush(create,welcome){if(!pushOK())return false;const s=await pushSub(create);if(!s)return false;
+  const r=await fetch('/api/subscribe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({welcome:!!welcome,sub:s.toJSON(),follows:follows().map(f=>({a:f.a,b:f.b,w:`${wq('origine',f.a)} and ${wq('destination',f.b)}`}))})});
+  if(!r.ok)throw new Error('enregistrement refusé');LS.set('push',1);return true}
+function notifLabel(){const on=LS.get('push',0)&&typeof Notification!=='undefined'&&Notification.permission==='granted';$('#notif').innerHTML=on?I('bell')+'Alertes activées':I('bell')+'Activer les alertes';$('#notif').classList.toggle('on',!!on)}
+$('#notif').onclick=async()=>{if(LS.get('push',0)&&Notification.permission==='granted'){try{const s=await pushSub(false);if(s){await fetch('/api/subscribe',{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({sub:s.toJSON()})});await s.unsubscribe()}}catch(e){}LS.set('push',0);notifLabel();toast('Alertes désactivées');return}
+  if(!pushOK()){toast(/iPhone|iPad/.test(navigator.userAgent)?"Sur iPhone : ajoute d'abord MAX+ à l'écran d'accueil (Partager → Sur l'écran d'accueil), puis ouvre-la depuis l'icône.":'Notifications non disponibles sur ce navigateur');return}
+  try{const p=await Notification.requestPermission();if(p!=='granted'){toast('Notifications refusées par le navigateur');return}await syncPush(true,true);notifLabel();toast(follows().length?'Alertes activées : on te prévient chaque matin des nouvelles places':'Alertes activées. Suis un trajet pour recevoir des alertes.')}
+  catch(e){toast('Activation impossible : '+e.message)}};
+notifLabel();if(LS.get('push',0))syncPush(false).catch(()=>{});
 
 let MAPOPEN=0;
 /* ---------- calendrier mensuel ---------- */

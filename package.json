@@ -1,0 +1,8 @@
+{
+  "name": "maxplus",
+  "private": true,
+  "description": "MAX+ : trains TGV MAX à 0 € + alertes push",
+  "dependencies": {
+    "web-push": "^3.6.7"
+  }
+}
