@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://maxplus-psi.vercel.app/sitemap.xml
