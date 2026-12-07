@@ -112,6 +112,10 @@ svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .tt sup{color:var(--hot);font-size:11px;margin-left:2px}
 .ts{grid-column:1;font-size:13px;color:var(--mut)}
 .zero{grid-row:1/3;grid-column:2;font:700 15px "Space Grotesk";color:var(--hot);background:color-mix(in srgb,var(--hot) 12%,transparent);border-radius:10px;padding:5px 9px;white-space:nowrap}
+.hb{grid-column:1/-1;display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:500;margin-top:4px;color:var(--mut)}.hb i{width:7px;height:7px;border-radius:50%;background:currentColor;flex:none}.hb-hot{color:#d9480f}.hb-mid{color:#b7791f}.hb-ok{color:#2f9e44}
+.tens{display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.45;padding:10px 12px;border-radius:14px;background:var(--card2);margin:8px 0 10px}.tens small{color:var(--mut);font-size:12px}
+.gauge{display:inline-flex;gap:2px;align-items:flex-end;margin-top:3px;flex:none}.gauge i{width:4px;border-radius:2px;background:var(--line)}.gauge i:nth-child(1){height:6px}.gauge i:nth-child(2){height:10px}.gauge i:nth-child(3){height:14px}
+.tens-ok .gauge i:nth-child(1){background:#2f9e44}.tens-mid .gauge i:nth-child(-n+2){background:#e0a100}.tens-hot .gauge i{background:#e8590c}
 .tr.no{opacity:.62;cursor:pointer}.tr.no:hover{opacity:.85}.fnote{font-size:12.5px;line-height:1.45;color:var(--mut);margin:8px 2px 0;max-width:60ch}.tr.no .zero{color:var(--mut);background:var(--card2)}
 .sub{font-size:13px;font-weight:700;color:var(--mut);margin:22px 4px 8px;text-transform:none}
 .more{width:100%;padding:14px;font-weight:600;color:var(--coT);border-top:1px solid var(--line)}
@@ -572,6 +576,26 @@ async function drawPlaces(el,tok){
   draw()}
 
 /* trajet */
+/* prévision de remplissage : historique serveur + tension du jour */
+const HIST=new Map();let HINFO=null;
+const leadOf=d=>Math.round((pd(d)-pd(TODAY))/864e5);
+async function histFor(ods){const need=[...new Set(ods)].filter(o=>!HIST.has(o)).slice(0,12);if(!need.length)return;
+  try{const j=await fetch('/api/hist?'+need.map(o=>'od='+encodeURIComponent(o)).join('&')).then(r=>r.ok?r.json():null);if(!j)return;HINFO=j;need.forEach(o=>HIST.set(o,j.h[o]||null))}catch(e){}}
+function histOf(r){const h=HIST.get(r.origine+'|'+r.destination);if(!h)return null;
+  const a=String(r.train_no).split(' / ').map(t=>h[t]).filter(Boolean).flat();if(a.length<2)return null;
+  const sv=a.filter(v=>v==='S').length,nums=a.filter(v=>typeof v==='number').sort((x,y)=>x-y);
+  if(sv/a.length>=.5||!nums.length)return{lv:'ok',t:'Reste souvent à 0 € jusqu’au départ',n:a.length};
+  const m=nums[Math.floor(nums.length/2)],L=leadOf(r.date);
+  if(m>=27)return{lv:'hot',t:'Souvent épuisé dès l’ouverture des ventes',n:a.length};
+  return L<=m?{lv:'hot',t:`S’épuise souvent vers J-${m} : dernières places probables`,n:a.length}:{lv:'mid',t:`S’épuise souvent vers J-${m}, réserve avant`,n:a.length}}
+async function decorate(el){if(!el)return;const bs=[...el.querySelectorAll('.tr[data-train]')];if(!bs.length)return;
+  const rs=bs.map(b=>{try{return JSON.parse(b.dataset.train)}catch(e){return null}});
+  await histFor(rs.filter(Boolean).map(r=>r.origine+'|'+r.destination));
+  bs.forEach((b,i)=>{const r=rs[i];if(!r||b.querySelector('.hb'))return;const x=histOf(r);if(x)b.insertAdjacentHTML('beforeend',`<span class="hb hb-${x.lv}"><i></i>${esc(x.t)}</span>`)})}
+function tension(ok,full,date){const f=full.filter(notPast).length,n=ok.length+f;if(!ok.length||n<2)return'';
+  const ratio=f/n,L=leadOf(date);const lv=ratio>=.6||(ok.length<=2&&L<=10)?'hot':ratio>=.3||ok.length<=4?'mid':'ok';
+  const txt={hot:`<b>Tension forte</b> : plus que ${ok.length} train${ok.length>1?'s':''} sur ${n} à 0 €. Si un horaire te va, réserve vite.`,mid:`<b>Tension moyenne</b> : ${ok.length} trains sur ${n} encore à 0 €.`,ok:`<b>Tension faible</b> : ${ok.length} trains sur ${n} ont encore des places MAX.`}[lv];
+  return `<div class="tens tens-${lv}"><span class="gauge"><i></i><i></i><i></i></span><span>${txt}</span></div>`}
 let UPD=null;const updTxt=()=>UPD?'le '+new Date(UPD).toLocaleDateString('fr-FR',{day:'numeric',month:'long'})+' à '+new Date(UPD).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}).replace(':','h'):'ce matin';
 const trainBtn=(r,o={})=>{const no=r.od_happy_card==='NON',nd=mn(r.heure_arrivee)<mn(r.heure_depart);
   return `<button type="button" class="tr${no?' no':''}" ${no?`data-chk="${esc(JSON.stringify(pick(r)))}" title="Plus de place à 0 € lors de la dernière mise à jour SNCF : vérifie en direct"`:`data-train="${esc(JSON.stringify(pick(r)))}"`}><span class="tt">${esc(r.heure_depart)} <span class="ar">→ ${esc(r.heure_arrivee)}</span>${nd?'<sup>+1</sup>':''}</span><span class="zero">${no?'MAX épuisé ?':'0 €'}</span><span class="ts">${o.date?esc(fD(r.date))+' · ':''}${o.od?esc(city(r.origine))+' → '+esc(city(r.destination))+' · ':''}${fdur(dur(r.heure_depart,r.heure_arrivee))} · train ${esc(r.train_no)}</span></button>`};
@@ -596,11 +620,12 @@ async function drawRoute(el,tok){
   requestAnimationFrame(()=>{const c=$('#cal .cd.on');if(c)c.scrollIntoView({block:'nearest',inline:'center'})});
   const dl=$('#dl');const all=(by.get(sel)||[]).slice().sort((x,y)=>mn(x.heure_depart)-mn(y.heure_depart));const ok=all.filter(r=>r.od_happy_card==='OUI'&&notPast(r)),full=all.filter(r=>r.od_happy_card!=='OUI');
   pushSearch(a,b);let h=`<div class="sub">${S.r?'Aller · ':''}${esc(dayLabel(sel).replace(/^./,c=>c.toUpperCase()))}${S.h?' · dès '+esc(S.h.replace(':00','h'))+` <button type="button" class="lnk" data-hx="1">toute la journée</button>`:''}</div>`;
+  h+=tension(ok,full,sel);
   const odx=GROUPS.has(a)||GROUPS.has(b)||/intramuros/i.test(a+b);if(ok.length)h+=`<div class="list">${ok.map(r=>trainBtn(r,{od:odx})).join('')}</div>`;
   else h+=`<div class="empty" style="padding:20px">Aucun train direct à 0 € ${esc(dayLabel(sel))}.${total?' Les jours en bleu en ont.':''}</div>`;
   if(full.length)h+=`<details style="margin-top:10px"><summary class="pill" style="list-style:none;display:inline-flex">${full.length} autre${full.length>1?'s':''} train${full.length>1?'s':''} sans place à 0 € annoncée</summary><p class="fnote">Selon la dernière mise à jour SNCF (${esc(updTxt())}), ces trains n’avaient plus de place MAX. Ils ne sont pas complets pour autant : il peut rester des places payantes, et des places MAX se libèrent souvent dans la journée (annulations, échanges). Touche un train pour vérifier en direct sur SNCF Connect.</p><div class="list" style="margin-top:8px">${full.map(r=>trainBtn(r)).join('')}</div></details>`;
   if(S.p||S.wd){const fd=days.filter(d=>dayOk(d)&&free(d).length);h=`<div class="sub">${esc(flexLabel())}${S.h?' · dès '+esc(S.h.replace(':00','h')):''} · ${fd.reduce((s,d)=>s+free(d).length,0)} trains à 0 € <button type="button" class="lnk" data-px="1">toutes les dates</button></div>`+(fd.length?fd.map(d=>`<div class="sub">${esc(dayLabel(d).replace(/^./,c=>c.toUpperCase()))}</div><div class="list">${free(d).sort((x,y)=>mn(x.heure_depart)-mn(y.heure_depart)).map(r=>trainBtn(r,{od:odx})).join('')}</div>`).join(''):'<div class="empty" style="padding:20px">Aucun train direct à 0 € sur ces dates.</div>')}
-  h+=`<div id="cmb"></div><div id="ret"></div>`;dl.innerHTML=h;if(S.r)retSection(a,b,S.r,$('#ret'));else $('#ret').innerHTML=`<button class="pill" style="margin-top:14px" type="button" id="addr">${I('cal')}Ajouter un retour</button>`,$('#addr').onclick=()=>calSheet(null,v=>go({r:v}),{o:b,d:a},'Date du retour',false);
+  h+=`<div id="cmb"></div><div id="ret"></div>`;dl.innerHTML=h;decorate(dl);if(S.r)retSection(a,b,S.r,$('#ret'));else $('#ret').innerHTML=`<button class="pill" style="margin-top:14px" type="button" id="addr">${I('cal')}Ajouter un retour</button>`,$('#addr').onclick=()=>calSheet(null,v=>go({r:v}),{o:b,d:a},'Date du retour',false);
   if(!ok.length)combos(a,b,sel,tok,$('#cmb'));else $('#cmb').innerHTML=`<button class="pill" style="margin-top:14px" type="button" id="cmbb">${I('train')}Découper le trajet : correspondances, gares proches</button>`,$('#cmbb').onclick=()=>combos(a,b,sel,tok,$('#cmb'));
 }
 let COMBOS=[];
@@ -669,11 +694,15 @@ function trainSheet(r){const d=dur(r.heure_depart,r.heure_arrivee);const fl=foll
   openSheet(`<div class="shd"><h2>${esc(city(r.origine))} → ${esc(city(r.destination))}</h2><button class="x" data-close aria-label="Fermer">${I('x')}</button></div><div class="sb">
    <div class="big">${esc(r.heure_depart)} → ${esc(r.heure_arrivee)}</div><div style="color:var(--mut);margin-top:4px">${esc(dayLabel(r.date))} · ${fdur(d)}</div>
    <div class="kv"><span>Départ</span><b>${esc(pretty(r.origine))}</b><span>Arrivée</span><b>${esc(pretty(r.destination))}</b><span>Train</span><b>n° ${esc(r.train_no)}</b><span>Prix</span><b style="color:var(--hot)">0 € avec MAX JEUNE / MAX SENIOR</b></div>
+   <div id="hsx"></div>
    <button class="bt p" type="button" id="bk">${I('tik')}Réserver sur SNCF Connect</button>
    <div class="bt2"><button class="bt" type="button" id="ag">${I('cal')}Agenda</button><button class="bt" type="button" id="fw">${I('bell')}${fl?'Suivi':'Suivre'}</button></div>
    <div class="bt2"><button class="bt" type="button" id="sf2">${I('share')}Envoyer à un ami</button><button class="bt" type="button" id="simg">${I('tik')}Image à partager</button></div>
    <p class="note"><b>À plusieurs ?</b> Chaque voyageur réserve ce train avec son propre compte MAX, idéalement en même temps : SNCF ne publie pas le nombre de places restantes.</p>
    <p class="note">Réserver ouvre SNCF Connect directement sur les résultats de ce trajet, ce jour-là. Connecte-toi avec ton compte MAX : le train de ${esc(r.heure_depart.replace(':','h'))} s'affiche à 0 €, il reste à le choisir et valider. Les places viennent des données du matin et peuvent partir dans la journée.</p></div>`);
+  histFor([r.origine+'|'+r.destination]).then(()=>{const el=$('#hsx');if(!el)return;const x=histOf(r);
+    el.innerHTML=x?`<div class="tens tens-${x.lv}"><span class="gauge"><i></i><i></i><i></i></span><span><b>${esc(x.t)}</b><br><small>D’après ${x.n} jours observés pour ce train. Estimation, pas une garantie.</small></span></div>`
+      :`<div class="tens tens-ok" style="opacity:.8"><span class="gauge"><i></i><i></i><i></i></span><span><small>Prévision de remplissage en apprentissage${HINFO&&HINFO.since?' depuis le '+esc(pd(HINFO.since).toLocaleDateString('fr-FR',{day:'numeric',month:'long'})):''} : elle s’affichera ici dès que MAX+ aura observé ce train quelques jours.</small></span></div>`});
   $('#bk').onclick=()=>book(r);$('#ag').onclick=()=>ics(r);$('#sf2').onclick=()=>shareTrain(r);$('#simg').onclick=()=>shareImage(r);$('#fw').onclick=()=>{toggleFollow(r.origine,r.destination);closeSheet();render()}}
 const phrase=r=>`${city(r.origine)} ${city(r.destination)} le ${pd(r.date).toLocaleDateString('fr-FR',{day:'numeric',month:'long'})} à ${r.heure_depart.replace(':','h')}`;
 const bookUrl=r=>'https://www.sncf-connect.com/app/home/search?userInput='+encodeURIComponent(phrase(r));
@@ -1007,6 +1036,7 @@ async function destSheet(a,b){const my=++DSTOK;const date=isDate(S.day)?S.day:nu
   const days=[...by].slice(0,date?1:(S.p||S.wd)?12:5);
   $('#ds').innerHTML=days.length?days.map(([d,l])=>`<div class="sub">${esc(dayLabel(d).replace(/^./,c=>c.toUpperCase()))} · ${l.length} train${l.length>1?'s':''}</div><div class="list">${l.map(r=>trainBtn(r,{od:GROUPS.has(a)||GROUPS.has(b)})).join('')}</div>`).join('')+(by.size>days.length?`<button class="pill" style="margin-top:14px" type="button" id="dsm">+ ${by.size-days.length} autres jours</button>`:'')
     :`<div class="empty" style="box-shadow:none">Pas de train direct à 0 € ${date?esc(dayLabel(date)):'pour le moment'}${S.h?' après '+esc(S.h.replace(':00','h')):''}.</div>`;
+  decorate($('#ds'));
   $('#ds').insertAdjacentHTML('beforeend','<div id="dsc"></div><div id="dsret"></div>');
   if(date){if(!days.length)combos(a,b,date,TOK,$('#dsc'));else{$('#dsc').innerHTML=`<button class="pill" style="margin-top:14px" type="button" id="dscb">${I('train')}Découper le trajet</button>`;$('#dscb').onclick=()=>combos(a,b,date,TOK,$('#dsc'))}}
   if(S.r&&S.d===b&&S.o===a)retSection(a,b,S.r,$('#dsret'));
