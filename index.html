@@ -112,7 +112,7 @@ svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .tt sup{color:var(--hot);font-size:11px;margin-left:2px}
 .ts{grid-column:1;font-size:13px;color:var(--mut)}
 .zero{grid-row:1/3;grid-column:2;font:700 15px "Space Grotesk";color:var(--hot);background:color-mix(in srgb,var(--hot) 12%,transparent);border-radius:10px;padding:5px 9px;white-space:nowrap}
-.tr.no{opacity:.5}.tr.no .zero{color:var(--mut);background:var(--card2)}
+.tr.no{opacity:.62;cursor:pointer}.tr.no:hover{opacity:.85}.fnote{font-size:12.5px;line-height:1.45;color:var(--mut);margin:8px 2px 0;max-width:60ch}.tr.no .zero{color:var(--mut);background:var(--card2)}
 .sub{font-size:13px;font-weight:700;color:var(--mut);margin:22px 4px 8px;text-transform:none}
 .more{width:100%;padding:14px;font-weight:600;color:var(--coT);border-top:1px solid var(--line)}
 
@@ -381,7 +381,8 @@ const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS={get(k,d){try{const v=localStorage.getItem('maxplus.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('maxplus.'+k,JSON.stringify(v))}catch(e){}}};
 const cache=new Map();
-function get(url){if(cache.has(url))return cache.get(url);const p=fetch(url).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()});cache.set(url,p);p.catch(()=>cache.delete(url));return p}
+function get(url){const c=cache.get(url);if(c&&Date.now()-c.t<10*6e4)return c.p;const p=fetch(url).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()});cache.set(url,{p,t:Date.now()});p.catch(()=>cache.delete(url));return p}
+let HIDDEN_AT=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)HIDDEN_AT=Date.now();else if(HIDDEN_AT&&Date.now()-HIDDEN_AT>45*6e4&&!document.querySelector('.sheet.on'))location.reload()});
 function qs(o){const u=new URLSearchParams();for(const[k,v]of Object.entries(o)){if(Array.isArray(v))v.filter(Boolean).forEach(x=>u.append(k,x));else if(v!=null&&v!=='')u.append(k,v)}return u.toString()}
 function dedupe(r){const m=new Map();for(const x of r){if(x.origine===x.destination)continue;const k=x.date+'|'+x.origine+'|'+x.destination+'|'+x.heure_depart+'|'+x.heure_arrivee;const y=m.get(k);
   if(!y)m.set(k,{...x});else{if(x.train_no&&!String(y.train_no).split(' / ').includes(x.train_no))y.train_no+=' / '+x.train_no;if(x.od_happy_card==='OUI')y.od_happy_card='OUI'}}return[...m.values()]}
@@ -571,8 +572,9 @@ async function drawPlaces(el,tok){
   draw()}
 
 /* trajet */
+let UPD=null;const updTxt=()=>UPD?'le '+new Date(UPD).toLocaleDateString('fr-FR',{day:'numeric',month:'long'})+' à '+new Date(UPD).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}).replace(':','h'):'ce matin';
 const trainBtn=(r,o={})=>{const no=r.od_happy_card==='NON',nd=mn(r.heure_arrivee)<mn(r.heure_depart);
-  return `<button type="button" class="tr${no?' no':''}" ${no?'disabled':`data-train="${esc(JSON.stringify(pick(r)))}"`}><span class="tt">${esc(r.heure_depart)} <span class="ar">→ ${esc(r.heure_arrivee)}</span>${nd?'<sup>+1</sup>':''}</span><span class="zero">${no?'complet':'0 €'}</span><span class="ts">${o.date?esc(fD(r.date))+' · ':''}${o.od?esc(city(r.origine))+' → '+esc(city(r.destination))+' · ':''}${fdur(dur(r.heure_depart,r.heure_arrivee))} · train ${esc(r.train_no)}</span></button>`};
+  return `<button type="button" class="tr${no?' no':''}" ${no?`data-chk="${esc(JSON.stringify(pick(r)))}" title="Plus de place à 0 € lors de la dernière mise à jour SNCF : vérifie en direct"`:`data-train="${esc(JSON.stringify(pick(r)))}"`}><span class="tt">${esc(r.heure_depart)} <span class="ar">→ ${esc(r.heure_arrivee)}</span>${nd?'<sup>+1</sup>':''}</span><span class="zero">${no?'MAX épuisé ?':'0 €'}</span><span class="ts">${o.date?esc(fD(r.date))+' · ':''}${o.od?esc(city(r.origine))+' → '+esc(city(r.destination))+' · ':''}${fdur(dur(r.heure_depart,r.heure_arrivee))} · train ${esc(r.train_no)}</span></button>`};
 const pick=r=>({date:r.date,train_no:r.train_no,origine:r.origine,destination:r.destination,heure_depart:r.heure_depart,heure_arrivee:r.heure_arrivee});
 async function drawRoute(el,tok){
   const a=S.o,b=S.d;el.innerHTML=skel(6);
@@ -596,7 +598,7 @@ async function drawRoute(el,tok){
   pushSearch(a,b);let h=`<div class="sub">${S.r?'Aller · ':''}${esc(dayLabel(sel).replace(/^./,c=>c.toUpperCase()))}${S.h?' · dès '+esc(S.h.replace(':00','h'))+` <button type="button" class="lnk" data-hx="1">toute la journée</button>`:''}</div>`;
   const odx=GROUPS.has(a)||GROUPS.has(b)||/intramuros/i.test(a+b);if(ok.length)h+=`<div class="list">${ok.map(r=>trainBtn(r,{od:odx})).join('')}</div>`;
   else h+=`<div class="empty" style="padding:20px">Aucun train direct à 0 € ${esc(dayLabel(sel))}.${total?' Les jours en bleu en ont.':''}</div>`;
-  if(full.length)h+=`<details style="margin-top:10px"><summary class="pill" style="list-style:none;display:inline-flex">${full.length} train${full.length>1?'s':''} complet${full.length>1?'s':''} en MAX</summary><div class="list" style="margin-top:8px">${full.map(r=>trainBtn(r)).join('')}</div></details>`;
+  if(full.length)h+=`<details style="margin-top:10px"><summary class="pill" style="list-style:none;display:inline-flex">${full.length} autre${full.length>1?'s':''} train${full.length>1?'s':''} sans place à 0 € annoncée</summary><p class="fnote">Selon la dernière mise à jour SNCF (${esc(updTxt())}), ces trains n’avaient plus de place MAX. Ils ne sont pas complets pour autant : il peut rester des places payantes, et des places MAX se libèrent souvent dans la journée (annulations, échanges). Touche un train pour vérifier en direct sur SNCF Connect.</p><div class="list" style="margin-top:8px">${full.map(r=>trainBtn(r)).join('')}</div></details>`;
   if(S.p||S.wd){const fd=days.filter(d=>dayOk(d)&&free(d).length);h=`<div class="sub">${esc(flexLabel())}${S.h?' · dès '+esc(S.h.replace(':00','h')):''} · ${fd.reduce((s,d)=>s+free(d).length,0)} trains à 0 € <button type="button" class="lnk" data-px="1">toutes les dates</button></div>`+(fd.length?fd.map(d=>`<div class="sub">${esc(dayLabel(d).replace(/^./,c=>c.toUpperCase()))}</div><div class="list">${free(d).sort((x,y)=>mn(x.heure_depart)-mn(y.heure_depart)).map(r=>trainBtn(r,{od:odx})).join('')}</div>`).join(''):'<div class="empty" style="padding:20px">Aucun train direct à 0 € sur ces dates.</div>')}
   h+=`<div id="cmb"></div><div id="ret"></div>`;dl.innerHTML=h;if(S.r)retSection(a,b,S.r,$('#ret'));else $('#ret').innerHTML=`<button class="pill" style="margin-top:14px" type="button" id="addr">${I('cal')}Ajouter un retour</button>`,$('#addr').onclick=()=>calSheet(null,v=>go({r:v}),{o:b,d:a},'Date du retour',false);
   if(!ok.length)combos(a,b,sel,tok,$('#cmb'));else $('#cmb').innerHTML=`<button class="pill" style="margin-top:14px" type="button" id="cmbb">${I('train')}Découper le trajet : correspondances, gares proches</button>`,$('#cmbb').onclick=()=>combos(a,b,sel,tok,$('#cmb'));
@@ -680,7 +682,7 @@ function ics(r){const dt=(d,t)=>d.replace(/-/g,'')+'T'+t.replace(':','')+'00';co
   const body=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//MAX+//FR','BEGIN:VEVENT','UID:'+r.date+'-'+r.train_no+'@maxplus','DTSTAMP:'+new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z','DTSTART;TZID=Europe/Paris:'+dt(r.date,r.heure_depart),'DTEND;TZID=Europe/Paris:'+dt(ad,r.heure_arrivee),'SUMMARY:Train '+city(r.origine)+' → '+city(r.destination),'LOCATION:'+pretty(r.origine),'DESCRIPTION:Train n°'+r.train_no+' · place MAX à 0 € (MAX+). À réserver sur SNCF Connect.','END:VEVENT','END:VCALENDAR'].join('\r\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([body],{type:'text/calendar'}));a.download='train-'+r.train_no+'.ics';document.body.appendChild(a);a.click();a.remove();toast('Ajouté : ouvre le fichier pour l\'importer dans ton agenda.')}
 async function share(){const url=location.href;try{if(navigator.share){await navigator.share({title:'MAX+',text:'Trains à 0 € avec MAX JEUNE / MAX SENIOR',url});return}}catch(e){return}try{await navigator.clipboard.writeText(url);toast('Lien copié')}catch(e){toast(url)}}
-document.addEventListener('click',e=>{const t=e.target.closest('[data-train]');if(t)trainSheet(JSON.parse(t.dataset.train));
+document.addEventListener('click',e=>{const ck=e.target.closest('[data-chk]');if(ck){book(JSON.parse(ck.dataset.chk));return}const t=e.target.closest('[data-train]');if(t)trainSheet(JSON.parse(t.dataset.train));
   const c=e.target.closest('[data-combo]');if(c)comboSheet(COMBOS[+c.dataset.combo]);
   const b=e.target.closest('[data-bk]');if(b)book(JSON.parse(b.dataset.bk));
   if(e.target.closest('[data-share]'))share()});
@@ -1025,7 +1027,7 @@ setInterval(()=>{if(document.visibilityState==='visible')checkFollows(true)},30*
   try{const [_,dd,meta]=await Promise.all([loadStations(),rec({select:'date,count(*) as n',where:'od_happy_card="OUI"',group_by:'date',order_by:'date',limit:100}),get(API+'tgvmax').catch(()=>null)]);
     const got=dd.results.map(r=>({date:r.date.slice(0,10),oui:r.n})).filter(r=>r.date>=TODAY);if(got.length)DATES=got;
     WEEKENDS=[];for(const d of DATES){const g=pd(d.date).getDay();if(g===5||(g===6&&!WEEKENDS.length)){const sun=addD(d.date,g===5?2:1);if(DATES.some(x=>x.date===sun))WEEKENDS.push({fri:g===5?d.date:null,sat:g===5?addD(d.date,1):d.date,sun})}}
-    const up=meta&&(meta.metas?.default?.data_processed||meta.metas?.default?.modified);
+    const up=meta&&(meta.metas?.default?.data_processed||meta.metas?.default?.modified);UPD=up||null;
     $('#fresh span').textContent=up?'Données du '+new Date(up).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})+' · '+new Date(up).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}):'Données en direct';
     render();badge();
     const lc=LS.get('lastCheck',0);if(follows().length&&(!up||lc<new Date(up).getTime()||Date.now()-lc>3*36e5))checkFollows(true);
