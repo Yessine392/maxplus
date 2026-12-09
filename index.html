@@ -208,6 +208,8 @@ body.onmap{overflow:hidden;padding-bottom:0}body.onmap .top{border-color:var(--l
 .mb:hover{background:var(--coS);color:var(--coT)}.mb.ac{background:var(--co);border-color:var(--co);color:#fff}
 .mchips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 2px 6px;margin:0 -2px;scroll-snap-type:x proximity}
 .mchips::-webkit-scrollbar{display:none}
+.mchips,.days{-webkit-mask-image:linear-gradient(90deg,transparent,#000 10px,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,transparent,#000 10px,#000 calc(100% - 28px),transparent);scroll-padding-inline:10px}
+.days .chip{display:inline-flex;align-items:center;gap:6px}.days .chip .i{width:16px;height:16px}
 .mchips .chip{background:color-mix(in srgb,var(--card) 94%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 4px 14px rgba(16,20,40,.12);border-color:transparent;display:inline-flex;align-items:center;gap:6px}
 .mchips .chip.on{background:var(--ink);color:var(--card)}
 .mchips .chip.tod.on{background:var(--co);color:#fff}
@@ -315,7 +317,10 @@ body.onmap .off{position:fixed;left:0;right:0}
 .dsa{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 4px}
 .leaflet-container{font:inherit}.leaflet-popup-content{margin:12px 14px;font-size:14px}.leaflet-popup-content b{font-size:15px}
 .tiles-dark{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9)}
-.leaflet-tile-pane{filter:saturate(.3)}
+.leaflet-container.leaflet-container{background:light-dark(#e4e5e2,#1d2027)}
+.leaflet-tile-pane{filter:saturate(.18) contrast(.94) brightness(1.03)}
+.rec{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:12px 18px 10px;border-bottom:1px solid var(--line);-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}.rec::-webkit-scrollbar{display:none}.rec .lb{flex:none;align-self:center;font-size:12px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;margin-right:2px}
+.rec .chip{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;font-size:13.5px}.rec .chip b{font:700 12px "Space Grotesk";color:var(--coT);background:var(--coS);border-radius:8px;padding:1px 6px}
 
 /* suivis */
 .fw{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line)}
@@ -448,7 +453,7 @@ const mem=s=>GROUPS.get(s)?.m||[s];
 const wq=(f,s)=>{const m=mem(s);return m.length>1?`${f} in (${m.map(sq).join(',')})`:`${f}=${sq(s)}`};
 let COORDS;
 const EXTRA={'PARIS':[48.8566,2.3522],'AEROPORT ROISSY CDG 2 TGV':[49.0041,2.5711],'MARNE LA VALLEE CHESSY':[48.8698,2.7826],'BERLIN HBF':[52.5251,13.3694],'BERLIN SUDKREUZ':[52.4753,13.3654],'BERLIN GESUNDBRUNNEN':[52.5487,13.3885],'BARCELONA SANTS':[41.3791,2.1403],'BASEL SBB':[47.5476,7.5897],'BRUXELLES MIDI':[50.8358,4.3365],'FRANKFURT AM MAIN HBF':[50.1071,8.6638],'STUTTGART HBF':[48.7843,9.1817],'MUNCHEN HBF':[48.1402,11.5586],'MANNHEIM HBF':[49.4795,8.469],'KARLSRUHE HBF':[48.9935,8.4019],'AUGSBURG HBF':[48.3655,10.8854],'ULM HBF':[48.3994,9.9827],'FREIBURG BREISGAU HBF':[47.9977,7.8412],'GENEVE CORNAVIN':[46.2101,6.1425],'LAUSANNE':[46.5168,6.6291],'ZURICH HB':[47.3779,8.5403],'LUXEMBOURG':[49.6,6.1338],'MILANO PORTA GARIBALDI':[45.4849,9.1873],'TORINO PORTA SUSA':[45.0716,7.6653],'SAARBRUECKEN SARREBRUCK':[49.2409,6.9909],'FIGUERES VILAFANT':[42.2647,2.9437],'GIRONA':[41.979,2.817],'ERFURT HBF':[50.972,11.038],'HALLE SAALE HBF':[51.477,11.987],'LAHR SCHWARZW':[48.34,7.84],'OFFENBURG':[48.476,7.946],'RINGSHEIM EUROPA PARK':[48.25,7.77],'L HOSPITALET PRES L AND':[42.59,1.8],'MONTDAUPHIN GUILLESTRE':[44.67,6.61],'OUX CESANA CLAV SESTRIERE':[45.03,6.83],'FRESNES AU MONT':[48.9,5.43],'ST MIHIEL':[48.89,5.54],'ST MIHIEL DETENTION':[48.88,5.55],'SAMPIGNY CENTRE':[48.84,5.5],'SOUILLY':[49.02,5.28],'TGV HAUTE PICARDIE':[49.859,2.832],'VALLORBE':[46.712,6.378],'BADEN BADEN':[48.79,8.19],'KAISERSLAUTERN HBF':[49.4378,7.7689]};
-async function coords(){if(COORDS)return COORDS;
+async function coords(){if(COORDS&&COORDS.size)return COORDS;if(!RAW.length)await loadStations();
   const g=await get(API+'gares-de-voyageurs/exports/json?select=nom,position_geographique');
   const idx=new Map();for(const x of g)if(x.position_geographique)idx.set(norm(x.nom),[x.position_geographique.lat,x.position_geographique.lon]);
   const keys=[...idx.keys()];COORDS=new Map();
@@ -986,7 +991,7 @@ function mapTop(){const to=mapTo(),o=to?S.d:S.o;const sel=S.day==='we'?'all':(!o
   requestAnimationFrame(()=>{const c=$('#mdays .chip.on');if(c&&!mapTop.done){c.scrollIntoView({block:'nearest',inline:'center'});mapTop.done=1}})}
 async function drawMap(){const tok=++MAPTOK;if(S.o)MAPTO=false;else if(S.d)MAPTO=true;const to=mapTo(),o=to?S.d:S.o,F=to?'destination':'origine',X=to?'origine':'destination',date=isDate(S.day)?S.day:(o?null:TODAY);const mp=$('#mpanel');
   mapTop();mp.innerHTML=`<div class="mph"><div class="grab"></div><div class="mpt"><span class="skt"></span></div></div><div class="mpl">${'<div class="sk"></div>'.repeat(4)}</div>`;
-  try{await loadLeaflet();await coords();if(!RAW.length)await loadStations()}catch(e){mp.innerHTML=fail(e);return}
+  try{await loadLeaflet();if(!RAW.length)await loadStations();await coords()}catch(e){mp.innerHTML=fail(e);return}
   if(!MAP){MAP=L.map('map',{zoomControl:false,zoomAnimation:true,zoomSnap:.25,attributionControl:false,worldCopyJump:false});L.control.zoom({position:'bottomright'}).addTo(MAP);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:13,className:dark()?'tiles-dark':''}).addTo(MAP);LAYER=L.layerGroup().addTo(MAP);MAP.on('zoomend moveend',relabel);
     let w=0;new ResizeObserver(()=>{const nw=$('#map').clientWidth+'x'+$('#map').clientHeight;if(nw===w)return;w=nw;MAP.invalidateSize(false);MAPFIT&&MAPFIT()}).observe($('#map'))}
@@ -999,7 +1004,7 @@ async function drawMap(){const tok=++MAPTOK;if(S.o)MAPTO=false;else if(S.d)MAPTO
   if(tok!==MAPTOK||S.tab!=='map')return;
   G=G.filter(x=>!mem(o).includes(x.k)).sort((a,b)=>b.n-a.n);const tot=G.reduce((s,x)=>s+x.n,0);
   LAYER.clearLayers();MKS.clear();const pts=[];const max=Math.max(1,...G.map(x=>x.n));const oc=o&&COORDS.get(o);
-  G.forEach((x,i)=>{const c=COORDS.get(x.k);if(!c)return;pts.push(c);const s=Math.round(10+16*Math.sqrt(x.n/max));
+  G.forEach((x,i)=>{const c=COORDS.get(x.k);if(!c)return;pts.push(c);const sm=mobile()&&!o,s=Math.round((sm?7:10)+(sm?14:16)*Math.sqrt(x.n/max));
     if(oc)L.polyline(arc(oc,c),{color:'#2433ff',weight:1+2.5*x.n/max,opacity:.28,interactive:false,className:'arcl'}).addTo(LAYER);
     const m=L.marker(c,{icon:L.divIcon({className:'',iconSize:[0,0],html:`<div class="mk" style="--s:${s}px;--d:${Math.min(i,40)*12}ms"><i>${s>=20?x.n:''}</i><span>${esc(city(x.k))}</span></div>`}),zIndexOffset:G.length-i,riseOnHover:true,keyboard:true,title:city(x.k)+' · '+x.n+' trains'}).addTo(LAYER);
     m.on('click',()=>o?(to?destSheet(x.k,o):destSheet(o,x.k)):(pushRecent(x.k),go(to?{d:x.k,o:null}:{o:x.k,d:null},true)));m._w=city(x.k).length*7.4+18;m._s=s;MKS.set(x.k,m)});
@@ -1007,22 +1012,25 @@ async function drawMap(){const tok=++MAPTOK;if(S.o)MAPTO=false;else if(S.d)MAPTO
   const tl={am:' · le matin',pm:" · l'aprèm",eve:' · le soir'}[S.t]||'';
   mp.innerHTML=`<div class="mph" id="mph"><div class="grab"></div><div class="mpt"><div><h2>${o?(G.length?`${G.length} ${to?'gare'+(G.length>1?'s':'')+' de départ':'destination'+(G.length>1?'s':'')} à 0 €`:(to?'Aucune gare de départ':'Aucune destination')):(to?'Choisis ta destination':'Choisis ta gare de départ')}</h2>
      <p>${o?`${to?'Vers':'Depuis'} ${esc(city(o))} · ${esc(when)}${tl} · ${tot.toLocaleString('fr-FR')} trains`:`${G.length} gares ${to?'reçoivent':'ont'} des places à 0 € ${esc(when)}${tl}`}</p></div>${o?`<button type="button" class="mb" data-share aria-label="Partager">${I('share')}</button>`:''}</div></div>
-   <div class="mpl" id="mpl">${G.length?G.map(x=>{const sub=o?`${date?x.first.heure_depart:fD(x.first.date,{weekday:'short',day:'numeric'})+' · '+x.first.heure_depart} · dès ${fdur(x.d)}`:`${x.n} train${x.n>1?'s':''} à 0 € ${date===TODAY?"aujourd'hui":esc(when)}`;
+   <div class="mpl" id="mpl">${!o&&G.length?recRow(G):''}${G.length?G.map(x=>{const sub=o?`${date?x.first.heure_depart:fD(x.first.date,{weekday:'short',day:'numeric'})+' · '+x.first.heure_depart} · dès ${fdur(x.d)}`:`${x.n} train${x.n>1?'s':''} à 0 € ${date===TODAY?"aujourd'hui":esc(when)}`;
       return `<button type="button" class="row" data-mk="${esc(x.k)}"><span class="rc"><div class="rt">${esc(o?city(x.k):pretty(x.k))}</div><div class="rs">${sub}</div></span>${o?`<span class="rn">${x.n}</span>`:''}<span class="chev">${I('chev')}</span></button>`}).join('')
      :`<div class="empty" style="box-shadow:none">Rien à 0 € ${esc(when)}${tl}. Essaie un autre jour.</div>`}
      <a class="blink" href="#baro" data-tab="baro">${I('chart')}<span><b>Baromètre</b><small>Quand et où trouver le plus de places à 0 €</small></span>${I('chev')}</a><p class="mfoot">Carte © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · Données SNCF Voyageurs (ODbL), mises à jour chaque matin. MAX+ est indépendant de SNCF.</p></div>`;
   $('#mph').onclick=e=>{if(e.target.closest('[data-share]')||!mobile())return;mp.classList.toggle('big')};
   $('#mpl').onclick=e=>{const r=e.target.closest('[data-mk]');if(!r)return;const k=r.dataset.mk;if(o){mp.classList.remove('big');const m=MKS.get(k);if(m)MAP.panTo(m.getLatLng(),{animate:true});to?destSheet(k,o):destSheet(o,k)}else{pushRecent(k);go(to?{d:k,o:null}:{o:k,d:null},true)}};
   $('#mpl').onmouseover=e=>{const r=e.target.closest('[data-mk]');$$('.mk.hl').forEach(x=>x.classList.remove('hl'));const m=r&&MKS.get(r.dataset.mk);if(m){m.getElement()?.querySelector('.mk')?.classList.add('hl');m.setZIndexOffset(1e4)}};
-  MAPFIT=()=>{MAP.invalidateSize(false);const mt=$('#mtop').offsetHeight+24,mob=mobile();const b=o&&pts.length>1?L.latLngBounds(pts):L.latLngBounds([[42.4,-4.6],[51,8.2]]);
-    MAP.fitBounds(b,{paddingTopLeft:mob?[24,mt]:[$('#mpanel').offsetWidth+44,40],paddingBottomRight:mob?[24,$('#mpanel').offsetHeight+16]:[60,40],maxZoom:8,animate:false})};
+  MAPFIT=()=>{MAP.invalidateSize(false);const mt=$('#mtop').offsetHeight+24,mob=mobile();const b=o&&pts.length>1?L.latLngBounds(pts):L.latLngBounds(mob?[[42.6,-3.9],[50.9,7.6]]:[[42.4,-4.6],[51,8.2]]);
+    MAP.fitBounds(b,{paddingTopLeft:mob?[o?24:6,mt]:[$('#mpanel').offsetWidth+44,40],paddingBottomRight:mob?[o?24:6,$('#mpanel').offsetHeight+16]:[60,40],maxZoom:8,animate:false})};
   try{MAPFIT();relabel()}catch(e){console.error('[MAX+] map',e)}
   if(!to&&o&&S.d){const m=MKS.get(S.d);m?.getElement()?.querySelector('.mk')?.classList.add('hl');m?.setZIndexOffset(1e4);if(MAPOPEN){MAPOPEN=0;setTimeout(()=>destSheet(o,S.d),350)}}else MAPOPEN=0;setTimeout(()=>{try{MAPFIT()}catch(e){console.error('[MAX+] map2',e)}},250)}
+/* gares récentes en accès rapide (accueil carte) */
+function recRow(G){const n=new Map(G.map(x=>[x.k,x.n]));const l=LS.get('recent',[]).filter(r=>n.has(r)).slice(0,5);if(!l.length)return '';
+  return `<div class="rec" id="mrec" role="group" aria-label="Tes gares"><span class="lb">Tes gares</span>${l.map(r=>`<button type="button" class="chip" data-mk="${esc(r)}">${esc(city(r))}<b>${n.get(r)}</b></button>`).join('')}</div>`}
 /* étiquettes de villes sans chevauchement, par ordre d'importance */
 function relabel(){if(!MAP)return;const box=[];const st=mapTo()?S.d:S.o,oc=st&&COORDS.get(st);if(oc){const p=MAP.latLngToContainerPoint(oc);box.push([p.x-50,p.y-50,p.x+50,p.y+14])}
   const cap=mobile()?10:18;let n=0;
   for(const m of MKS.values()){const el=m.getElement()?.querySelector('.mk');if(!el)continue;const p=MAP.latLngToContainerPoint(m.getLatLng());const r=[p.x+m._s/2+4,p.y-12,p.x+m._s/2+6+m._w,p.y+12];
-    const ok=n<cap&&!box.some(b=>r[0]<b[2]&&r[2]>b[0]&&r[1]<b[3]&&r[3]>b[1]);el.classList.toggle('lab',ok);if(ok){box.push(r);n++}
+    const W=MAP.getSize().x;const ok=n<cap&&r[2]<W-8&&!box.some(b=>r[0]<b[2]&&r[2]>b[0]&&r[1]<b[3]&&r[3]>b[1]);el.classList.toggle('lab',ok);if(ok){box.push(r);n++}
     box.push([p.x-m._s/2,p.y-m._s/2,p.x+m._s/2,p.y+m._s/2])}}
 async function destSheet(a,b){const my=++DSTOK;const date=isDate(S.day)?S.day:null;pushSearch(a,b);const fl=follows().some(f=>f.a===a&&f.b===b);
   openSheet(`<div class="shd"><h2>${esc(city(a))} → ${esc(city(b))}</h2><button class="x" data-close aria-label="Fermer">${I('x')}</button></div><div class="sb">
