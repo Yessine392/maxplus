@@ -208,7 +208,7 @@ body.onmap{overflow:hidden;padding-bottom:0}body.onmap .top{border-color:var(--l
 .mb:hover{background:var(--coS);color:var(--coT)}.mb.ac{background:var(--co);border-color:var(--co);color:#fff}
 .mchips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 2px 6px;margin:0 -2px;scroll-snap-type:x proximity}
 .mchips::-webkit-scrollbar{display:none}
-.mchips,.days{-webkit-mask-image:linear-gradient(90deg,transparent,#000 10px,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,transparent,#000 10px,#000 calc(100% - 28px),transparent);scroll-padding-inline:10px}
+.mchips,.days{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);scroll-padding-inline:10px}
 .days .chip{display:inline-flex;align-items:center;gap:6px}.days .chip .i{width:16px;height:16px}
 .mchips .chip{background:color-mix(in srgb,var(--card) 94%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 4px 14px rgba(16,20,40,.12);border-color:transparent;display:inline-flex;align-items:center;gap:6px}
 .mchips .chip.on{background:var(--ink);color:var(--card)}
@@ -470,7 +470,7 @@ function nearest(){return new Promise(ok=>{if(!navigator.geolocation){toast("La 
 const S={p:null,wd:null,dm:null,n:2,h:null,r:null,tab:'map',o:null,d:null,day:'all',t:'all',we:null};
 let DATES=[],WEEKENDS=[],TOK=0;
 function readHash(){const h=location.hash.slice(1);const i=h.indexOf('?');const tab=(i<0?h:h.slice(0,i))||'map';const p=new URLSearchParams(i<0?'':h.slice(i+1));
-  S.tab=['explore','map','suivis','baro'].includes(tab)?tab:'map';S.o=p.get('o')||null;S.d=p.get('d')||null;S.day=p.get('j')||'all';S.t=p.get('t')||'all';S.we=p.get('we')||null;S.h=/^\d\d:\d\d$/.test(p.get('h')||'')?p.get('h'):null;S.r=isDate(p.get('r'))?p.get('r'):null;S.p=/^\d{4}-\d\d-\d\d_\d{4}-\d\d-\d\d$/.test(p.get('p')||'')?p.get('p'):null;S.wd=/^[1-7]{1,6}$/.test(p.get('wd')||'')?p.get('wd'):null;S.dm=[120,180,240].includes(+p.get('dm'))?+p.get('dm'):null;S.n=Math.min(5,Math.max(1,+p.get('n')||2));
+  S.tab=['explore','map','suivis','baro'].includes(tab)?tab:'map';S.o=p.get('o')||null;S.d=p.get('d')||null;S.day=p.get('j')||'all';S.t=p.get('t')||'all';S.we=p.get('we')||null;S.h=/^\d\d:\d\d$/.test(p.get('h')||'')?p.get('h'):null;S.r=isDate(p.get('r'))?p.get('r'):null;S.p=/^\d{4}-\d\d-\d\d_\d{4}-\d\d-\d\d$/.test(p.get('p')||'')?p.get('p'):null;S.wd=/^[1-7]{1,6}$/.test(p.get('wd')||'')?p.get('wd'):null;S.dm=[120,180,240].includes(+p.get('dm'))?+p.get('dm'):null;S.n=p.get('n')==='0'?0:Math.min(5,Math.max(1,+p.get('n')||2));
   if(!p.has('o')&&!p.has('d')&&!h.includes('?'))S.o=LS.get('o',null)}
 function hashOf(){const p=new URLSearchParams();if(S.o)p.set('o',S.o);if(S.d)p.set('d',S.d);if(S.day!=='all')p.set('j',S.day);if(S.t!=='all')p.set('t',S.t);if(S.we&&S.day==='we')p.set('we',S.we);if(S.h)p.set('h',S.h);if(S.p)p.set('p',S.p);if(S.wd)p.set('wd',S.wd);if(S.dm)p.set('dm',S.dm);if(S.day==='esc'&&S.n!==2)p.set('n',S.n);if(S.r&&S.o&&S.d)p.set('r',S.r);const q=p.toString();return'#'+S.tab+(q?'?'+q:'')}
 function go(ch,push){Object.assign(S,ch);if(S.o)LS.set('o',S.o);const h=hashOf();if(h!==location.hash)history[push?'pushState':'replaceState'](null,'',h);render()}
@@ -540,7 +540,7 @@ addEventListener('scroll',()=>$('#top').classList.toggle('sc',scrollY>4),{passiv
 
 /* ---------- rendu ---------- */
 const skel=n=>`<div class="list">${'<div class="sk"></div>'.repeat(n)}</div>`;
-const fail=e=>`<div class="empty"><h2>Connexion impossible</h2>Les données SNCF ne répondent pas (${esc(e.message)}). Vérifie ta connexion puis réessaie.<br><button class="pill p" style="margin-top:14px" type="button" data-reload>Réessayer</button></div>`;
+const fail=e=>/HTTP (5\d\d|429)/.test(e.message)?`<div class="empty"><h2>Données SNCF saturées</h2>Le service de données de la SNCF ne répond plus pour l'instant (trop de demandes). Ça revient en général en quelques minutes.<br><button class="pill p" style="margin-top:14px" type="button" data-reload>Réessayer</button></div>`:`<div class="empty"><h2>Connexion impossible</h2>Les données SNCF ne répondent pas (${esc(e.message)}). Vérifie ta connexion puis réessaie.<br><button class="pill p" style="margin-top:14px" type="button" data-reload>Réessayer</button></div>`;
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-reload]'))location.reload()});
 function render(){drawSearch();if(S.tab==='map')return drawMap();if(S.tab==='suivis')return drawFollows();if(S.tab==='baro')return drawBaro();
   const el=$('#res');if(!RAW.length){el.innerHTML=skel(6);return}
@@ -840,27 +840,28 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-px]'))go({p:nul
   if(e.target.closest('[data-esc]')){go({tab:'explore',day:'esc',d:null},true);scrollTo({top:0})}});
 
 /* aller-retour malin : escapades de N nuits */
-async function drawEscape(el,tok){const o=S.o,n=S.n||2;el.innerHTML=skel(6);
+async function drawEscape(el,tok){const o=S.o,n=S.n??2;el.innerHTML=skel(6);
   const sel='date,train_no,origine,destination,heure_depart,heure_arrivee,od_happy_card';
   let A,R;try{[A,R]=await Promise.all([exp({where:wq('origine',o),refine:[OUI,null],select:sel}),exp({where:wq('destination',o),refine:[OUI,null],select:sel})])}catch(e){if(tok===TOK)el.innerHTML=fail(e);return}
   if(tok!==TOK)return;
   A=A.filter(r=>!mem(o).includes(r.destination)&&notPast(r)&&todOk(r)&&dayOk(r.date)&&durOk(r));R=R.filter(r=>!mem(o).includes(r.origine)&&durOk(r));
   const back=new Map();for(const r of R){const k=r.origine+'|'+r.date;if(!back.has(k))back.set(k,[]);back.get(k).push(r)}
   const g=new Map();for(const r of A){const rd=addD(r.date,n);const b=back.get(r.destination+'|'+rd);if(!b)continue;const k=r.destination;if(!g.has(k))g.set(k,new Map());const m=g.get(k);
-    const cur=m.get(r.date);if(!cur||mn(r.heure_depart)<mn(cur.go1.heure_depart))m.set(r.date,{go1:r,ret:b.slice().sort((x,y)=>mn(y.heure_depart)-mn(x.heure_depart))[0],n:b.length})}
-  ESC=[...g].map(([x,m])=>({x,pairs:[...m.values()].sort((p,q)=>p.go1.date.localeCompare(q.go1.date))})).sort((p,q)=>q.pairs.length-p.pairs.length);
-  const nl=[1,2,3,4,5].map(k=>`<button type="button" class="chip${k===n?' on':''}" data-nn="${k}">${k} nuit${k>1?'s':''}</button>`).join('');
-  el.innerHTML=`<div class="rh"><div><h1>${ESC.length} escapade${ESC.length>1?'s':''} à 0 €</h1><p>Aller-retour depuis ${esc(pretty(o))} · ${n} nuit${n>1?'s':''} sur place${flexLabel()?' · '+esc(flexLabel()):''}</p></div><div class="acts"><button class="pill" type="button" data-surp="1">${I('dice')}Surprends-moi</button></div></div>
+    const ret=b.slice().sort((x,y)=>mn(y.heure_depart)-mn(x.heure_depart))[0];if(!n&&(mn(r.heure_arrivee)<mn(r.heure_depart)||mn(ret.heure_depart)-mn(r.heure_arrivee)<150))continue;
+    const cur=m.get(r.date);if(!cur||mn(r.heure_depart)<mn(cur.go1.heure_depart))m.set(r.date,{go1:r,ret,n:b.length,st:mn(ret.heure_depart)-mn(r.heure_arrivee)})}
+  ESC=[...g].map(([x,m])=>({x,pairs:[...m.values()].sort((p,q)=>p.go1.date.localeCompare(q.go1.date))})).filter(z=>z.pairs.length).sort((p,q)=>q.pairs.length-p.pairs.length);
+  const nl=[0,1,2,3,4,5].map(k=>`<button type="button" class="chip${k===n?' on':''}" data-nn="${k}">${k?k+' nuit'+(k>1?'s':''):'Dans la journée'}</button>`).join('');const nt=n?`${n} nuit${n>1?'s':''} sur place`:'aller et retour le même jour';
+  el.innerHTML=`<div class="rh"><div><h1>${ESC.length} escapade${ESC.length>1?'s':''} à 0 €</h1><p>Aller-retour depuis ${esc(pretty(o))} · ${nt}${flexLabel()?' · '+esc(flexLabel()):''}</p></div><div class="acts"><button class="pill" type="button" data-surp="1">${I('dice')}Surprends-moi</button></div></div>
    <div class="days" style="padding-top:0;margin-bottom:8px">${nl}</div>
-   ${ESC.length?`<div class="list">${ESC.map((z,i)=>{const f=z.pairs[0];return `<button type="button" class="row" data-escx="${i}"><span class="rc"><div class="rt">${esc(pretty(z.x))}</div><div class="rs">Prochaine : ${esc(fD(f.go1.date,{weekday:'short',day:'numeric'}))} ${f.go1.heure_depart} → retour ${esc(fD(f.ret.date,{weekday:'short',day:'numeric'}))} ${f.ret.heure_depart}</div></span><span class="rn" title="dates possibles">${z.pairs.length}</span><span class="chev">${I('chev')}</span></button>`}).join('')}</div>`
-    :`<div class="empty">Aucun aller-retour direct à 0 € de ${n} nuit${n>1?'s':''} pour le moment. Essaie une autre durée.</div>`}`;
+   ${ESC.length?`<div class="list">${ESC.map((z,i)=>{const f=z.pairs[0];return `<button type="button" class="row" data-escx="${i}"><span class="rc"><div class="rt">${esc(pretty(z.x))}</div><div class="rs">Prochaine : ${esc(fD(f.go1.date,{weekday:'short',day:'numeric'}))} ${f.go1.heure_depart} → retour ${n?esc(fD(f.ret.date,{weekday:'short',day:'numeric'}))+' ':''}${f.ret.heure_depart}${n?'':' · '+fdur(f.st)+' sur place'}</div></span><span class="rn" title="dates possibles">${z.pairs.length}</span><span class="chev">${I('chev')}</span></button>`}).join('')}</div>`
+    :`<div class="empty">Aucun aller-retour direct à 0 € ${n?`de ${n} nuit${n>1?'s':''}`:'dans la journée'} pour le moment. Essaie une autre durée.</div>`}`;
   el.querySelectorAll('[data-nn]').forEach(c=>c.onclick=()=>go({n:+c.dataset.nn}));
   el.querySelectorAll('[data-escx]').forEach(c=>c.onclick=()=>escSheet(ESC[+c.dataset.escx]))}
 let ESC=[];
 function escSheet(z){const o=S.o;
   openSheet(`<div class="shd"><h2>${esc(city(o))} ⇄ ${esc(city(z.x))}</h2><button class="x" data-close aria-label="Fermer">${I('x')}</button></div><div class="sb">
    <p class="dsi" style="margin:0 2px 10px">${z.pairs.length} aller-retour possible${z.pairs.length>1?'s':''} à 0 €. Touche une date pour voir tous les trains.</p>
-   <div class="list">${z.pairs.map((p,i)=>`<button type="button" class="row" data-pp="${i}"><span class="rc"><div class="rt">${esc(fD(p.go1.date,{weekday:'short',day:'numeric',month:'short'}))} → ${esc(fD(p.ret.date,{weekday:'short',day:'numeric',month:'short'}))}</div><div class="rs">Aller ${p.go1.heure_depart} → ${p.go1.heure_arrivee} · retour ${p.ret.heure_depart} → ${p.ret.heure_arrivee}</div></span><span class="chev">${I('chev')}</span></button>`).join('')}</div></div>`,true);
+   <div class="list">${z.pairs.map((p,i)=>`<button type="button" class="row" data-pp="${i}"><span class="rc"><div class="rt">${esc(fD(p.go1.date,{weekday:'short',day:'numeric',month:'short'}))}${p.go1.date===p.ret.date?' · '+fdur(p.st)+' sur place':' → '+esc(fD(p.ret.date,{weekday:'short',day:'numeric',month:'short'}))}</div><div class="rs">Aller ${p.go1.heure_depart} → ${p.go1.heure_arrivee} · retour ${p.ret.heure_depart} → ${p.ret.heure_arrivee}</div></span><span class="chev">${I('chev')}</span></button>`).join('')}</div></div>`,true);
   $('#sheet').onclick=e=>{const b=e.target.closest('[data-pp]');if(!b)return;const p=z.pairs[+b.dataset.pp];closeSheet();go({tab:'explore',o,d:z.x,day:p.go1.date,r:p.ret.date},true);scrollTo({top:0})}}
 
 /* surprends-moi : un week-end au hasard */
@@ -992,7 +993,7 @@ function mapTop(){const to=mapTo(),o=to?S.d:S.o;const sel=S.day==='we'?'all':(!o
 async function drawMap(){const tok=++MAPTOK;if(S.o)MAPTO=false;else if(S.d)MAPTO=true;const to=mapTo(),o=to?S.d:S.o,F=to?'destination':'origine',X=to?'origine':'destination',date=isDate(S.day)?S.day:(o?null:TODAY);const mp=$('#mpanel');
   mapTop();mp.innerHTML=`<div class="mph"><div class="grab"></div><div class="mpt"><span class="skt"></span></div></div><div class="mpl">${'<div class="sk"></div>'.repeat(4)}</div>`;
   try{await loadLeaflet();if(!RAW.length)await loadStations();await coords()}catch(e){mp.innerHTML=fail(e);return}
-  if(!MAP){MAP=L.map('map',{zoomControl:false,zoomAnimation:true,zoomSnap:.25,attributionControl:false,worldCopyJump:false});L.control.zoom({position:'bottomright'}).addTo(MAP);
+  if(!MAP){MAP=L.map('map',{zoomControl:false,zoomAnimation:true,zoomSnap:1,attributionControl:false,worldCopyJump:false});L.control.zoom({position:'bottomright'}).addTo(MAP);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:13,className:dark()?'tiles-dark':''}).addTo(MAP);LAYER=L.layerGroup().addTo(MAP);MAP.on('zoomend moveend',relabel);
     let w=0;new ResizeObserver(()=>{const nw=$('#map').clientWidth+'x'+$('#map').clientHeight;if(nw===w)return;w=nw;MAP.invalidateSize(false);MAPFIT&&MAPFIT()}).observe($('#map'))}
   let G;const when=date?dayLabel(date):flexLabel()||'sur 30 jours';
@@ -1020,12 +1021,14 @@ async function drawMap(){const tok=++MAPTOK;if(S.o)MAPTO=false;else if(S.d)MAPTO
   $('#mpl').onclick=e=>{const r=e.target.closest('[data-mk]');if(!r)return;const k=r.dataset.mk;if(o){mp.classList.remove('big');const m=MKS.get(k);if(m)MAP.panTo(m.getLatLng(),{animate:true});to?destSheet(k,o):destSheet(o,k)}else{pushRecent(k);go(to?{d:k,o:null}:{o:k,d:null},true)}};
   $('#mpl').onmouseover=e=>{const r=e.target.closest('[data-mk]');$$('.mk.hl').forEach(x=>x.classList.remove('hl'));const m=r&&MKS.get(r.dataset.mk);if(m){m.getElement()?.querySelector('.mk')?.classList.add('hl');m.setZIndexOffset(1e4)}};
   MAPFIT=()=>{MAP.invalidateSize(false);const mt=$('#mtop').offsetHeight+24,mob=mobile();const b=o&&pts.length>1?L.latLngBounds(pts):L.latLngBounds(mob?[[42.6,-3.9],[50.9,7.6]]:[[42.4,-4.6],[51,8.2]]);
-    MAP.fitBounds(b,{paddingTopLeft:mob?[o?24:6,mt]:[$('#mpanel').offsetWidth+44,40],paddingBottomRight:mob?[o?24:6,$('#mpanel').offsetHeight+16]:[60,40],maxZoom:8,animate:false})};
+    fitInt(b,{paddingTopLeft:mob?[o?24:6,mt]:[$('#mpanel').offsetWidth+44,40],paddingBottomRight:mob?[o?24:6,$('#mpanel').offsetHeight+16]:[60,40],maxZoom:8})};
   try{MAPFIT();relabel()}catch(e){console.error('[MAX+] map',e)}
   if(!to&&o&&S.d){const m=MKS.get(S.d);m?.getElement()?.querySelector('.mk')?.classList.add('hl');m?.setZIndexOffset(1e4);if(MAPOPEN){MAPOPEN=0;setTimeout(()=>destSheet(o,S.d),350)}}else MAPOPEN=0;setTimeout(()=>{try{MAPFIT()}catch(e){console.error('[MAX+] map2',e)}},250)}
 /* gares récentes en accès rapide (accueil carte) */
 function recRow(G){const n=new Map(G.map(x=>[x.k,x.n]));const l=LS.get('recent',[]).filter(r=>n.has(r)).slice(0,5);if(!l.length)return '';
   return `<div class="rec" id="mrec" role="group" aria-label="Tes gares"><span class="lb">Tes gares</span>${l.map(r=>`<button type="button" class="chip" data-mk="${esc(r)}">${esc(city(r))}<b>${n.get(r)}</b></button>`).join('')}</div>`}
+/* cadrage en zoom entier : un zoom fractionnaire laisse de fines lignes claires entre les tuiles de la carte */
+function fitInt(b,o){MAP.options.zoomSnap=0;const v=MAP._getBoundsCenterZoom(b,o);MAP.options.zoomSnap=1;const z=Math.min(o.maxZoom,v.zoom-Math.floor(v.zoom)>.55?Math.ceil(v.zoom):Math.floor(v.zoom));MAP.setView(v.center,z,{animate:false})}
 /* étiquettes de villes sans chevauchement, par ordre d'importance */
 function relabel(){if(!MAP)return;const box=[];const st=mapTo()?S.d:S.o,oc=st&&COORDS.get(st);if(oc){const p=MAP.latLngToContainerPoint(oc);box.push([p.x-50,p.y-50,p.x+50,p.y+14])}
   const cap=mobile()?10:18;let n=0;

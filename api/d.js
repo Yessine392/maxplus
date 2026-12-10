@@ -47,6 +47,8 @@ module.exports = async (req, res) => {
       const r = await fetch(SRC + key, { headers: { Accept: 'application/json' } });
       const b = Buffer.from(await r.arrayBuffer());
       out = { t: now, s: r.status, z: r.ok ? zlib.gzipSync(b, { level: 6 }) : null };
+      // Source saturée ou en panne : on sert la dernière réponse connue plutôt qu'une erreur.
+      if (!r.ok && c) { out = c; res.setHeader('X-Stale', '1'); }
       if (r.ok) { const old = CACHE.get(key); if (old) { BYTES -= old.z.length; CACHE.delete(key); } CACHE.set(key, out); BYTES += out.z.length; while (CACHE.size > MAXC || BYTES > MAXB) { const [k0, v0] = CACHE.entries().next().value; CACHE.delete(k0); BYTES -= v0.z.length; } }
     } catch (e) {
       if (c) out = c; else return res.status(502).json({ error: 'source indisponible' });
